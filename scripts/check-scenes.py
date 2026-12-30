@@ -8,6 +8,8 @@
     uv run scripts/check-scenes.py webkit 1473
     uv run scripts/check-scenes.py webkit 1473-fails    the scene cannot start, or loses its memory
     uv run scripts/check-scenes.py webkit 1473-use      small screens, a hidden tab
+    uv run scripts/check-scenes.py webkit 1473-flame    lighting the lamp or the candle, and blowing it out
+    uv run scripts/check-scenes.py webkit 1473-sound    what the first click on a page makes heard
     uv run scripts/check-scenes.py webkit 1473-water    the music that comes with watching the river or the canal
     uv run scripts/check-scenes.py webkit 1473-view     what is on the screen then, and the way back
     uv run scripts/check-scenes.py webkit 1473-hours    changing the hour, also when its pictures do not come
@@ -20,6 +22,7 @@
 
 The scenes show their state in `window.__q`; `?skip` leaves out the opening, `?t=12` sets the hour.
 """
+import re
 import time
 from io import BytesIO
 from statistics import median
@@ -812,15 +815,149 @@ def back_to_the_bench(tally, browser, base, year):
         tally.check(soon(page, f"() => ({MODE})() === 'idle'", timeout=3000) and page.inner_text('#gaze') == words, f'{year}: {way} does not lead back to the bench')
 
 
+FLAMES = {  # where a flame burns: the part of the page that has it, the shared values with its place, its strength
+    '1298': {'': ('window.__q', 'U', 'uFl')},
+    '1473': {'': ('window.__q.BE', 'B', 'uK'), '&cellar': ('window.__q.CE', 'B', 'uK')},
+}
+
+
+def flame_page(browser, base, year, place, hour, prepare=lambda page: None):
+    page = quiet_page(browser, reduced_motion='no-preference')  # with less motion the flame changes at once
+    prepare(page)
+    page.add_init_script("""const start = AudioBufferSourceNode.prototype.start
+      window.heard = []
+      addEventListener('pointerup', () => window.clicked ??= performance.now(), true)
+      AudioBufferSourceNode.prototype.start = function (...when) {
+        heard.push({length: this.buffer.duration, after: performance.now() - window.clicked})
+        return start.apply(this, when)
+      }""")
+    page.goto(base + BANKS[year] + f'?skip&dpr=1&t={hour}{place}')
+    settle(page)
+    page.wait_for_timeout(1500)
+    flame, before = FLAMES[year][place], None
+    for _ in range(20):  # the seat comes to rest
+        page.wait_for_timeout(400)
+        now = flame_at(page, flame)
+        if before and max(abs(a - b) for a, b in zip(now, before)) < 3:
+            break
+        before = now
+    return page
+
+
+def flame_at(page, flame):
+    part, shared, _ = flame
+    return page.evaluate(f"""() => {{ const v = {part}.{shared}.uL.value.clone().project(window.__q.cam)
+      return [(v.x * .5 + .5) * innerWidth, (.5 - v.y * .5) * innerHeight] }}""")
+
+
+def burning(flame):
+    part, shared, strength = flame
+    return f'() => {part}.{shared}.{strength}.value > .5'
+
+
+def offered(page, flame):
+    """What the scene says a click on the flame will do: Light or Blow."""
+    return page.evaluate(f"""() => {flame[0]}.PK.map(thing => [typeof thing.label === 'function' ? thing.label() : thing.label].flat().at(-1))
+      .find(words => /the (lamp|candle)$/.test(words)).split(' ')[0]""")
+
+
+def flame_obeys(tally, browser, base, year):
+    """A click on the flame does what the scene says it will do, however fast the clicks come."""
+    for place, flame in FLAMES[year].items():
+        page, where = flame_page(browser, base, year, place, 22), year + place
+
+        def rests(burns, after):
+            page.wait_for_timeout(3000)
+            now = page.evaluate(burning(flame)), offered(page, flame)
+            tally.check(now == (burns, 'Blow' if burns else 'Light'), f'{where}: after {after} it burns: {now[0]}, and a click would: {now[1]}')
+
+        page.mouse.click(*flame_at(page, flame))
+        rests(False, 'blowing it out')
+        page.mouse.click(*flame_at(page, flame))
+        tally.check(soon(page, burning(flame).replace('.5', '.1')), f'{where}: it does not light')
+        page.mouse.click(*flame_at(page, flame))
+        rests(False, 'blowing it out while it catches')
+        page.mouse.click(*flame_at(page, flame))
+        rests(True, 'lighting it')
+        page.mouse.dblclick(*flame_at(page, flame), delay=40)
+        rests(False, 'a double click on the flame')
+        page.mouse.dblclick(*flame_at(page, flame), delay=40)
+        rests(True, 'a double click on the dark wick')
+
+
+def first_breath_is_heard(tally, browser, base, year):
+    """The first click on a page wakes the sound. The blow that goes with that click must not be lost."""
+    page, flame = flame_page(browser, base, year, '', 22), FLAMES[year]['']
+    page.mouse.click(*flame_at(page, flame), delay=60)
+    page.wait_for_timeout(1500)
+    blow = [sound['after'] for sound in page.evaluate('() => heard') if sound['length'] < 1]
+    tally.check(blow and blow[0] < 500, f'{year}: the first blow is silent or late: {blow}')
+
+
+def one_sound_hangs(tally, browser, base, year):
+    """A recording that never arrives takes no other sound with it."""
+    held = []
+    page = flame_page(browser, base, year, '', 22, lambda page: held.append(Held(page, '**/page.mp3')))
+    flame = FLAMES[year]['']
+    page.mouse.click(*flame_at(page, flame), delay=60)
+    page.wait_for_timeout(2500)
+    lengths = page.evaluate('() => heard.map(sound => sound.length)')
+    tally.check(any(length < 1 for length in lengths), f'{year}: one missing sound silences the blow')
+    tally.check(any(length > 40 for length in lengths), f'{year}: one missing sound silences the water')
+    tally.check(held[0].waiting, f'{year}: no recording was held back')
+    held[0].end()
+
+
+def buttons_know_the_flame(tally, browser, base, year):
+    """The button for the keyboard says what it will do now, by day too and after each press."""
+    for place, flame in FLAMES[year].items():
+        page = flame_page(browser, base, year, place, 12)
+        button = page.locator('#keys2 button' if place else '#keys button').filter(has_text=re.compile('the (lamp|candle)$'))
+        button.focus()
+        for press in ('no', 'one', 'two'):
+            if press != 'no':
+                before = offered(page, flame)
+                page.keyboard.press('Enter')
+                page.wait_for_timeout(600)
+                tally.check(offered(page, flame) != before, f'{year}{place}: the button does nothing')
+            tally.check(offered(page, flame) in button.inner_text(), f'{year}{place}: after {press} press the button says "{button.inner_text()}"')
+
+
+def light_stays_at_the_flame(tally, browser, base, year):
+    """The light trembles with the flame by a few millimetres. It does not wander away from it."""
+    for place, (part, shared, _) in FLAMES[year].items():
+        page = flame_page(browser, base, year, place, 22)
+        path = page.evaluate(f"""async () => {{ const path = []
+          for (let i = 0; i < 40; i++) {{ path.push({part}.{shared}.uL.value.toArray()); await new Promise(go => setTimeout(go, 50)) }}
+          return path }}""")
+        reach = max(max(axis) - min(axis) for axis in zip(*path))
+        tally.check(0 < reach < .012, f'{year}{place}: the light wanders over {reach * 1000:.0f} mm')
+
+
+def lamp_follows_the_hour(tally, browser, base, year):
+    """In Jingde the lamp is lit when it gets dark. Blown out at that moment, it stays out."""
+    if year != '1298':
+        return
+    page, flame = flame_page(browser, base, year, '', 12), FLAMES[year]['']
+    page.click('#sky')
+    tally.check(soon(page, burning(flame).replace('.5', '.1')), f'{year}: the lamp is not lit at dusk')
+    page.mouse.click(*flame_at(page, flame))
+    page.wait_for_timeout(3000)
+    now = page.evaluate(burning(flame)), offered(page, flame)
+    tally.check(now == (False, 'Light'), f'{year}: blown out at dusk it burns: {now[0]}, and a click would: {now[1]}')
+
+
 WORKS = (head, opens, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
 FAILS = (no_graphics, old_browser, file_missing, download_stalls, arrival_fails, memory_taken)
 USE = (controls_apart, hidden_tab)
+FLAME = (flame_obeys, light_stays_at_the_flame, lamp_follows_the_hour, buttons_know_the_flame)
+SOUND = (first_breath_is_heard, one_sound_hangs)
 HOURS = (hour_missing, hour_hangs, last_hour_wins, clock_alone)
 LEAVING = (departure_fails, departure_hangs, site_data_blocked)
 BACK = (turning_back, turning_back_at_the_far_side, stopped_at_the_door, page_restored, back_shortcut)
 WATER = (music_over_the_water, music_ends, music_missing)
 VIEW = (credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
-PARTS = {'': WORKS, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
+PARTS = {'': WORKS, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'flame': FLAME, 'sound': SOUND, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
 
 
 NO_3D = "HTMLCanvasElement.prototype.getContext = () => null"

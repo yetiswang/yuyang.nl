@@ -146,7 +146,7 @@ Each needs [uv](https://docs.astral.sh/uv/) and takes about a minute. `--base ht
 
 ```bash
 uv run scripts/check-site.py chromium      # and webkit
-uv run scripts/check-scenes.py chromium 1298   # and 1473, cross, front, plain, paper, and per scene -fails, -use, -water, -view, -hours, -leaving, -back; and webkit
+uv run scripts/check-scenes.py chromium 1298   # and 1473, cross, front, plain, paper, and per scene -fails, -use, -flame, -sound, -water, -view, -hours, -leaving, -back; and webkit
 uv run scripts/check-carved.py chromium    # after a change of the carved or printed characters
 ```
 

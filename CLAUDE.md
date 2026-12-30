@@ -9,7 +9,7 @@ The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwrigh
 - Look at it: `python3 -m http.server 8000`, then http://localhost:8000/#plain, `/time-travel/` or `/time-travel/utrecht.html`.
   In Safari the music stays silent on this server, because it does not answer range requests.
 - Plain pages: `uv run scripts/check-site.py chromium` (and `webkit`)
-- Scenes: `uv run scripts/check-scenes.py chromium 1298` (and `webkit`). Parts: `1298`, `1473`, each also with `-fails -use -water
+- Scenes: `uv run scripts/check-scenes.py chromium 1298` (and `webkit`). Parts: `1298`, `1473`, each also with `-fails -use -flame -sound -water
   -view -hours -leaving -back`, and `cross`, `front`, `plain`, `paper`
 - Carved and printed characters in Jingde: `uv run scripts/check-carved.py chromium`
 - After a change of `shared.css`: `python3 scripts/stamp-css.py`
