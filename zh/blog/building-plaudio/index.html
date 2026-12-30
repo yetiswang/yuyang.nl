@@ -17,11 +17,9 @@
     <meta name="twitter:description" content="為什麼我為 Plaud Note 系列錄音機寫了一個「聲紋庫優先」的說話人辨識工具，v0.1 今天上架 PyPI。">
     <title>做 Plaudio — 王昱揚</title>
     <meta name="description" content="關於做出 Plaudio 的筆記：一個用聲紋而不是群集來判斷會議中誰在說話的小型開源工具。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -34,138 +32,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        :root { --body-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; --heading-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; }
-
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 36px;
-            font-weight: 700;
-            line-height: 1.2;
-            letter-spacing: 0;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 17px;
-            line-height: 1.8;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 22px;
-            font-weight: 600;
-            color: var(--text);
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body blockquote {
-            margin: 40px 0;
-            padding: 28px 0;
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-            font-family: 'Noto Serif TC', 'Source Serif 4', Georgia, serif;
-            font-size: 24px;
-            line-height: 1.55;
-            color: var(--text);
-            text-align: center;
-            text-wrap: balance;
-        }
-        .post-body blockquote p { margin: 0; }
-        .post-body blockquote p:last-child { margin-bottom: 0; }
-        .post-body pre {
-            background: var(--tag-bg);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 16px 20px;
-            overflow-x: auto;
-            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            font-size: 14px;
-            line-height: 1.55;
-            margin: 24px 0;
-        }
-        .post-body code {
-            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-            font-size: 0.92em;
-            background: var(--tag-bg);
-            padding: 1px 5px;
-            border-radius: 4px;
-        }
-        .post-body pre code {
-            background: transparent;
-            padding: 0;
-        }
-        .post-body a {
-            color: var(--link);
-        }
-        .post-nav {
-            padding: 24px 0 0;
-            border-top: 1px solid var(--border);
-        }
-        .post-nav a {
-            font-size: 15px;
-            font-weight: 500;
-        }
-        @media (max-width: 600px) {
-            .post-header h1 { font-size: 28px; }
-            .post-body { font-size: 16px; }
-        }
-        .share-strip {
-            margin-top: 8px;
-            padding-top: 24px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 18px;
-        }
-        .share-strip .share-label {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-        }
-        .share-strip a.share-link {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 14px;
-            color: var(--text-muted);
-            text-decoration: none;
-            border-bottom: 1px solid transparent;
-            transition: color .15s ease, border-color .15s ease;
-        }
-        .share-strip a.share-link:hover {
-            color: var(--text);
-            border-bottom-color: var(--text);
-        }
-    </style>
     <link rel="canonical" href="https://yuyang.nl/zh/blog/building-plaudio/">
     <link rel="alternate" hreflang="en" href="https://yuyang.nl/blog/building-plaudio/">
     <link rel="alternate" hreflang="zh-Hant" href="https://yuyang.nl/zh/blog/building-plaudio/">
@@ -180,6 +49,7 @@
                 <a href="/zh/projects/">項目</a>
                 <a href="/zh/reading/">閱讀</a>
                 <a href="/zh/blog/">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/blog/building-plaudio/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -267,7 +137,7 @@ plaudio db search "deadline" --speaker "Alice Smith"</code></pre>
             </div>
 
             <div class="post-nav">
-                <a href="/zh/blog/">&larr; 返回網誌</a>
+                <a href="/zh/blog/">返回網誌</a>
             </div>
         </article>
 

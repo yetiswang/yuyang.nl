@@ -9,16 +9,14 @@
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Yuyang Wang">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://yuyang.nl/og-image.jpg">
+    <meta name="twitter:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
     <meta name="twitter:title" content="閱讀 · 王昱揚">
     <meta name="twitter:description" content="正在塑造我對管理、策略與我們所處系統思考方式的書。隨閱讀變化而更新。">
     <title>閱讀 · 王昱揚</title>
     <meta name="description" content="正在塑造我對管理、策略與我們所處系統思考方式的書。隨閱讀變化而更新。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -31,81 +29,10 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        :root { --body-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; --heading-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; }
-
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 36px;
-            font-weight: 700;
-            line-height: 1.2;
-            letter-spacing: 0;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 17px;
-            line-height: 1.8;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 22px;
-            font-weight: 600;
-            color: var(--text);
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body blockquote {
-            border-left: 3px solid var(--link);
-            margin: 24px 0;
-            padding: 12px 24px;
-            background: var(--bg-alt);
-            border-radius: 4px;
-            font-style: italic;
-            color: var(--text-secondary);
-        }
-        .post-body blockquote p:last-child { margin-bottom: 0; }
-        .post-nav {
-            padding: 24px 0 0;
-            border-top: 1px solid var(--border);
-        }
-        .post-nav a {
-            font-size: 15px;
-            font-weight: 500;
-        }
-        @media (max-width: 600px) {
-            .post-header h1 { font-size: 28px; }
-            .post-body { font-size: 16px; }
-        }
-    </style>
-    <meta property="og:image" content="https://yuyang.nl/og-image.jpg">
+    <meta property="og:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <link rel="canonical" href="https://yuyang.nl/zh/reading/">
@@ -122,6 +49,7 @@
                 <a href="/zh/projects/">項目</a>
                 <a href="/zh/reading/" class="active">閱讀</a>
                 <a href="/zh/blog/">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -150,18 +78,18 @@
                     <li><strong>Donella Meadows, <em>Thinking in Systems</em>。</strong>每當需要設計機構架構時都會回到的一本書。</li>
                     <li><strong>Peter Drucker, <em>The Effective Executive</em>。</strong>關於管理自己是什麼，仍然是最乾淨的寫作。</li>
                     <li><strong>Ray Dalio, <em>Principles for Dealing with the Changing World Order</em>。</strong>用以閱讀當下的長線框架。</li>
-                    <li><strong>戴倫·艾塞默魯 &amp; 詹姆斯·羅賓森, <em>國家為什麼會失敗</em>。</strong>包容與榨取的框架，會在意想不到的地方反覆出現。</li>
+                    <li><strong>戴倫·艾塞默魯 &amp; 詹姆斯·羅賓森, <em lang="zh-Hant">國家為什麼會失敗</em>。</strong>包容與榨取的框架，會在意想不到的地方反覆出現。</li>
                     <li><strong>Herminia Ibarra, <em>Working Identity</em>。</strong>關於職涯轉變作為一種實踐，而非一次頓悟。</li>
-                    <li><strong>詹姆斯·霍利斯, <em>中年之路</em> / <em>覺醒中年</em>。</strong>霍利斯談第二段成年。緩慢而嚴肅。</li>
-                    <li><strong>錢穆, <em>中國歷代政治得失</em>。</strong>重讀，用以記得政治制度實際上如何演變。</li>
+                    <li><strong>詹姆斯·霍利斯, <em lang="zh-Hant">中年之路</em> / <em lang="zh-Hant">覺醒中年</em>。</strong>霍利斯談第二段成年。緩慢而嚴肅。</li>
+                    <li><strong>錢穆, <em lang="zh-Hant">中國歷代政治得失</em>。</strong>重讀，用以記得政治制度實際上如何演變。</li>
                 </ul>
 
                 <h2>正在讀</h2>
 
                 <ul>
                     <li><strong>Tiago Forte, <em>Building a Second Brain</em></strong></li>
-                    <li><strong>斯科特·佩奇, <em>世界的模型：從複雜系統觀看自然與社會</em></strong>（讀的是德文版 <em>Im Wald vor lauter Bäumen</em>）</li>
-                    <li><strong>Paul Davies, <em>機器中的惡魔</em>（The Demon in the Machine）</strong></li>
+                    <li><strong>斯科特·佩奇, <em lang="zh-Hant">世界的模型：從複雜系統觀看自然與社會</em></strong>（讀的是德文版 <em>Im Wald vor lauter Bäumen</em>）</li>
+                    <li><strong>Paul Davies, <em lang="zh-Hant">機器中的惡魔</em>（The Demon in the Machine）</strong></li>
                     <li><strong>Stuart Russell, <em>Human Compatible</em></strong></li>
                     <li><strong>戴倫·艾塞默魯 &amp; 西蒙·強森, <em>Power and Progress</em></strong></li>
                     <li><strong>Peter Drucker, <em>The Effective Executive</em></strong></li>
@@ -171,7 +99,7 @@
             </div>
 
             <div class="post-nav">
-                <a href="/zh/">&larr; 返回首頁</a>
+                <a href="/zh/">返回首頁</a>
             </div>
         </article>
 

@@ -14,11 +14,10 @@
     <meta name="twitter:description" content="Designing large-scale research infrastructure proposals for national funding programmes — full lifecycle from scientific case to long-term sustainability.">
     <title>National Research Infrastructure Proposals — Yuyang Wang</title>
     <meta name="description" content="Designing large-scale research infrastructure proposals for national funding programmes — full lifecycle from scientific case to long-term sustainability.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -31,79 +30,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Source Serif 4', Georgia, serif;
-            font-size: 40px;
-            font-weight: 700;
-            line-height: 1.15;
-            letter-spacing: -0.5px;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Source Serif 4', Georgia, serif;
-            font-size: 18px;
-            line-height: 1.7;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Source Serif 4', Georgia, serif;
-            font-size: 26px;
-            font-weight: 600;
-            color: var(--text);
-            letter-spacing: -0.3px;
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body blockquote {
-            border-left: 3px solid var(--link);
-            margin: 24px 0;
-            padding: 12px 24px;
-            background: var(--bg-alt);
-            border-radius: 4px;
-            font-style: italic;
-            color: var(--text-secondary);
-        }
-        .post-body blockquote p:last-child { margin-bottom: 0; }
-        .post-nav {
-            padding: 24px 0 0;
-            border-top: 1px solid var(--border);
-        }
-        .post-nav a {
-            font-size: 15px;
-            font-weight: 500;
-        }
-        @media (max-width: 600px) {
-            .post-header h1 { font-size: 32px; letter-spacing: -0.3px; }
-            .post-body { font-size: 17px; }
-        }
-    </style>
     <meta property="og:image" content="https://yuyang.nl/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -121,6 +50,7 @@
                 <a href="/projects/" class="active">Projects</a>
                 <a href="/reading/">Reading</a>
                 <a href="/blog/">Blog</a>
+                <a href="/time-travel/" class="travel">Time travel</a>
                 <a href="/zh/projects/infrastructure-proposals/" class="lang">中文</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -156,7 +86,7 @@
             </div>
 
             <div class="post-nav">
-                <a href="/projects/">&larr; Back to Projects</a>
+                <a href="/projects/">Back to Projects</a>
             </div>
         </article>
 

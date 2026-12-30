@@ -15,12 +15,10 @@
     <meta name="twitter:title" content="Blog — Yuyang Wang">
     <meta name="twitter:description" content="Essays on managing science, research infrastructure, and the AI paradigm shift.">
     <title>Blog — Yuyang Wang</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
-    <script src="/assets/scroll-reveal.js" defer></script>
+    <link rel="preload" href="/assets/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -33,63 +31,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        .posts { padding: 40px 0 64px; }
-        .posts .empty {
-            padding: 48px 0;
-            color: var(--text-muted);
-            font-size: 15px;
-            font-weight: 400;
-        }
-        .post-item {
-            padding: 24px 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .post-item:first-child { border-top: 1px solid var(--border); }
-        .post-item .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-        .post-item h2 {
-            font-size: 22px;
-            font-weight: 600;
-            text-transform: none;
-            letter-spacing: -0.2px;
-            margin-bottom: 6px;
-        }
-        .post-item h2 a {
-            color: var(--text);
-        }
-        .post-item h2 a:hover { color: var(--link); border-bottom: none; }
-        .post-item p {
-            font-size: 15px;
-            font-weight: 400;
-            color: var(--text-secondary);
-            line-height: 1.50;
-        }
-        .post-item .tags {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            margin-top: 8px;
-        }
-        .post-item .tag {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        @media (max-width: 600px) {
-            nav .links { gap: 16px; }
-        }
-    </style>
     <meta property="og:image" content="https://yuyang.nl/og-image.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -108,6 +52,7 @@
                 <a href="/projects/">Projects</a>
                 <a href="/reading/">Reading</a>
                 <a href="/blog/" class="active">Blog</a>
+                <a href="/time-travel/" class="travel">Time travel</a>
                 <a href="/zh/blog/" class="lang">中文</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -119,13 +64,13 @@
             <button class="nav-hamburger" aria-label="Menu"><span></span></button>
         </nav>
 
-        <div class="page-heading scroll-reveal">
+        <div class="page-heading">
             <h1>Blog</h1>
             <p>Essays and observations on managing science, the AI paradigm shift, research infrastructure, and what it means to create the conditions for discovery.</p>
         </div>
 
         <div class="posts">
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">1 November 2026</div>
                 <h2><a href="/blog/zhiyan-atlas/">Zhiyan Atlas: Mapping China's Self-Driving Labs</a></h2>
                 <p>Zhiyan Atlas (智验图谱) is a bilingual, public-source map of China's self-driving lab ecosystem: 57 entries in 10 provinces, 34 watch items, and the global map's 103 other entries in Chinese.</p>
@@ -134,7 +79,7 @@
                     <span class="tag">China</span>
                 </div>
             </div>
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">1 July 2026</div>
                 <h2><a href="/blog/anthropic-ai-for-science-briefing/">The Product Was the Headline. The Lesson Was Somewhere Else.</a></h2>
                 <p>Two take-homes from Anthropic's AI for Science briefing and the Claude Science launch: the value is the integration and the harness, not the model, and acceleration only compounds when a laboratory checks it against reality.</p>
@@ -143,7 +88,7 @@
                     <span class="tag">Research Infrastructure</span>
                 </div>
             </div>
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">27 June 2026</div>
                 <h2><a href="/blog/ai-for-science-and-research-infrastructure/">AI for Science Needs Research Infrastructure</a></h2>
                 <p>AI for science is two different things: models of nature, and systems that do research. Both are limited by data, and the data they most lack is the tacit, multimodal record of how science is actually done. That record is made in the laboratory, which puts research infrastructure on the critical path, and gives Europe a real opening.</p>
@@ -152,7 +97,7 @@
                     <span class="tag">Research Infrastructure</span>
                 </div>
             </div>
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">7 June 2026</div>
                 <h2><a href="/blog/mapping-the-sdl-landscape/">Mapping the Self-Driving Lab Landscape</a></h2>
                 <p>Six months of tracking who is actually building self-driving labs, distilled into a hand-curated interactive map. 74 entries across national programmes, academic groups, commercial vendors, and lab-OS platforms. Why I built it, and what it reveals about the field.</p>
@@ -161,7 +106,7 @@
                     <span class="tag">SDL Map</span>
                 </div>
             </div>
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">30 May 2026</div>
                 <h2><a href="/blog/building-plaudio/">Building Plaudio</a></h2>
                 <p>Notes on shipping a small open-source tool that labels meeting speakers by voice instead of by cluster. Why pyannote's default fails on similar voices, what voice-bank-first sliding match does instead, and three observations from building for myself first.</p>
@@ -170,7 +115,7 @@
                     <span class="tag">Plaudio</span>
                 </div>
             </div>
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">26 May 2026</div>
                 <h2><a href="/blog/what-does-it-mean-to-manage-science/">What Does It Mean to Manage Science?</a></h2>
                 <p>Science management is not administration. It is not grant chasing. It is creating the conditions for discovery that would not otherwise exist. A first attempt at articulating the practice.</p>

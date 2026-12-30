@@ -1,102 +1,90 @@
 #!/usr/bin/env python3
-"""Per-post OG cards for yuyang.nl (DESIGN.md §8, step 7): 1200x630 JPEG on warm paper.
+# /// script
+# dependencies = ["playwright==1.60.0", "pillow>=11.3"]
+# ///
+"""Make the pictures that messengers and social sites show beside a link.
 
-Usage: python3 scripts/make-og.py <slug> "<EN title>" "<ZH title>" "<EN date>" "<ZH date>"
-Writes assets/og/<slug>.jpg and assets/og/<slug>-zh.jpg.
+    uv run scripts/make-og.py chromium
 
-EN: eyebrow YUYANG WANG · HYPOMNEMATA in Inter (wght 560, tracked), title in Source Serif 4
-(wght 700, opsz 26, at most three lines, shrinks to fit), date bottom left. ZH: eyebrow
-王昱揚 · 虛室 and title in Songti TC Bold (macOS system font). Both: bg_light.webp cover-cropped,
-the center.webp 昱 ink blot 150 px bottom right, JPEG q86. Inter and Source Serif 4 (SIL OFL)
-are fetched once into scripts/.fonts/ (not committed). Needs Pillow with FreeType.
+A post's picture carries its own title and date, above the bench in Utrecht for English and in Jingde for Chinese.
+Run it after a new post, a changed title, or new entrance pictures (make-entrance.py). Type and colours are those of shared.css.
 """
-import os
-import sys
-import urllib.request
+from io import BytesIO
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image
+from playwright.sync_api import sync_playwright
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-FONTS = os.path.join(HERE, '.fonts')
-SOURCES = {
-    'Inter.ttf': 'https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf',
-    'SourceSerif4.ttf': 'https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4%5Bopsz%2Cwght%5D.ttf',
+from sitelib import ROOT, arguments, launch, site, without_weibei
+
+STYLE = """
+  body { width: 1200px; height: 630px; overflow: hidden; position: relative; }
+  p:lang(zh-Hant) { font-family: Alegreya, var(--han); }  /* no fonts of this computer in a picture */
+  h1 { line-height: 1.06; }
+  h1:lang(zh-Hant) { line-height: 1.25; word-break: keep-all; }
+  .card { padding: 54px 72px 0; }
+  .card p { font-size: 36px; margin-top: 16px; color: var(--text-secondary); }
+  img { position: absolute; left: 0; bottom: 0; width: 1200px; height: 630px; object-fit: cover; }
+  .card + img { height: 206px; object-position: 50% 100%; }
+  img.half { width: 600px; } img.half + img.half { left: 600px; }
+  .over { position: absolute; inset: auto 0 0; padding: 190px 64px 44px; color: var(--paper);
+          background: linear-gradient(rgb(var(--shade) / 0), rgb(var(--shade) / .82) 72%); }
+  .over h1 { font-size: 132px; line-height: 1; }
+  .over .han { font-size: .5em; margin-left: .35em; }
+  .over p { font-size: 38px; margin-top: 14px; }
+"""
+SET = r"""async ([language, style, body]) => {
+  document.documentElement.lang = language; document.documentElement.dataset.theme = 'light'
+  document.head.insertAdjacentHTML('beforeend', `<style>${style}</style>`)
+  document.body.className = ''; document.body.innerHTML = body
+  document.body.offsetHeight  // starts the fonts
+  await document.fonts.ready; await Promise.all([...document.images].map(image => image.decode()))
+  const title = document.querySelector('.card h1')
+  if (!title) return
+  const texts = document.createTreeWalker(title, NodeFilter.SHOW_TEXT), words = new Intl.Segmenter(language, { granularity: 'word' })
+  while (texts.nextNode()) {  // a line ends between words, also in Chinese, and never inside Self-Driving
+    const text = texts.currentNode
+    text.data = [...words.segment(text.data)].map(w => (w.isWordLike ? '\u200b' : '') + w.segment).join('').replaceAll('-\u200b', '-\u2060')
+  }
+  for (let size = 144; size === 144 || title.offsetHeight > 262 || title.scrollWidth > title.clientWidth; size -= 2) title.style.fontSize = `${size}px`
+}"""
+BOTH = '<img class="half" src="/assets/time/1298-day.webp"><img class="half" src="/assets/time/1473-day.webp">'
+VIEWS = {  # file: (language, pictures, heading, words)
+    'og-image.jpg': ('en', BOTH, 'Yuyang Wang', 'Managing science at a Dutch university'),
+    'assets/og/home-zh.jpg': ('zh-Hant', BOTH, '王昱揚', '瞻彼闋者，虛室生白，吉祥止止'),
+    'assets/og/time-1298.jpg': ('en', '<img src="/assets/time/1298-dawn.webp">', '1298<span class="han" lang="zh-Hant">大德二年</span>',
+                                'Wooden type on a river bank in Jingde'),
+    'assets/og/time-1473.jpg': ('en', '<img src="/assets/time/1473-dusk.webp">', '1473', 'A printer’s bench on the Oudegracht in Utrecht'),
 }
-SONGTI_TC = ('/System/Library/Fonts/Supplemental/Songti.ttc', 2)  # Songti TC Bold
-W, H, PAD = 1200, 630, 90
-INK, MUTED = (34, 32, 30), (120, 114, 106)
 
 
-def font_file(name):
-    os.makedirs(FONTS, exist_ok=True)
-    path = os.path.join(FONTS, name)
-    if not os.path.exists(path):
-        urllib.request.urlretrieve(SOURCES[name], path + '.part')
-        os.replace(path + '.part', path)
-    return path
+def photograph(page, base, file, language, body):
+    page.goto(base + '/404.html')
+    page.evaluate(SET, [language, STYLE, body])
+    Image.open(BytesIO(page.screenshot())).convert('RGB').save(ROOT / file, quality=86, optimize=True, progressive=True)
+    print(f'{file}: {(ROOT / file).stat().st_size:,} bytes')
 
 
-def variable(name, size, **axes):
-    """A variable font at the given axis values, set by axis name (the order differs per font)."""
-    f = ImageFont.truetype(font_file(name), size)
-    order = [a['name'].decode() if isinstance(a['name'], bytes) else a['name'] for a in f.get_variation_axes()]
-    by_name = {k.lower(): v for k, v in axes.items()}  # 'Optical size' in Inter, 'Optical Size' in Source Serif 4
-    f.set_variation_by_axes([by_name[n.lower()] for n in order])
-    return f
+def post(page, address, chinese):
+    page.goto(address)
+    title, date = page.inner_html('.post-header h1'), page.inner_text('.post-header .date').split(' · ')[0]
+    writer, bank = ('王昱揚，', 1298) if chinese else ('Yuyang Wang, ', 1473)
+    return f'<div class="card"><h1>{title}</h1><p>{writer}{date}</p></div><img src="/assets/time/{bank}-day.webp">'
 
 
-def songti(size):
-    return ImageFont.truetype(SONGTI_TC[0], size, index=SONGTI_TC[1])
-
-
-def wrap(draw, text, font, width, cjk):
-    words = list(text) if cjk else text.split(' ')
-    lines, cur = [], ''
-    for w in words:
-        trial = cur + w if cjk else (cur + ' ' + w).strip()
-        if draw.textlength(trial, font=font) <= width or not cur:
-            cur = trial
-        else:
-            lines.append(cur)
-            cur = w
-    return lines + [cur]
-
-
-def tracked(draw, xy, text, font, fill, tracking):
-    x, y = xy
-    for ch in text:
-        draw.text((x, y), ch, font=font, fill=fill)
-        x += draw.textlength(ch, font=font) + tracking
-
-
-def card(out, title, date, zh):
-    bg = ImageOps.fit(Image.open(os.path.join(ROOT, 'assets/ink-splatters/bg_light.webp')).convert('RGB'), (W, H))
-    d = ImageDraw.Draw(bg)
-    if zh:
-        tracked(d, (PAD, 92), '王昱揚 · 虛室', songti(26), MUTED, 6)
-    else:
-        tracked(d, (PAD, 94), 'YUYANG WANG · HYPOMNEMATA', variable('Inter.ttf', 20, Weight=560, **{'Optical size': 14}), MUTED, 3.2)
-    width = W - 2 * PAD - 120
-    for size in range(64, 34, -2):
-        f = songti(size) if zh else variable('SourceSerif4.ttf', size, Weight=700, **{'Optical size': 26})
-        lines = wrap(d, title, f, width, zh)
-        if len(lines) <= 3:
-            break
-    lh = size * 1.22
-    y = 200 + (3 - len(lines)) * lh * 0.35
-    for line in lines:
-        d.text((PAD, y), line, font=f, fill=INK)
-        y += lh
-    d.text((PAD, 516), date, font=songti(24) if zh else variable('Inter.ttf', 22, Weight=420, **{'Optical size': 14}), fill=MUTED)
-    blot = Image.open(os.path.join(ROOT, 'assets/ink-splatters/center.webp')).convert('RGBA')
-    blot = ImageOps.contain(blot, (150, 150))
-    bg.paste(blot, (W - PAD - 130 - blot.width // 2 + 65, H - 110 - blot.height // 2 - 20), blot)
-    bg.save(out, quality=86, optimize=True, progressive=True)
-    print('wrote', os.path.relpath(out, ROOT))
+def main():
+    options = arguments(__doc__.splitlines()[0])
+    with site(options.base) as base, sync_playwright() as playwright:
+        browser = launch(playwright, options.engine)
+        page = browser.new_page(viewport={'width': 1200, 'height': 630})
+        without_weibei(page, '**/shared.css*')
+        for file, (language, pictures, heading, words) in VIEWS.items():
+            photograph(page, base, file, language, f'{pictures}<div class="over"><h1>{heading}</h1><p>{words}</p></div>')
+        for slug in sorted(file.parent.name for file in ROOT.glob('blog/*/index.html')):
+            for start, language, ending in (('', 'en', ''), ('/zh', 'zh-Hant', '-zh')):
+                body = post(page, f'{base}{start}/blog/{slug}/', bool(start))
+                photograph(page, base, f'assets/og/{slug}{ending}.jpg', language, body)
+        browser.close()
 
 
 if __name__ == '__main__':
-    slug, en_title, zh_title, en_date, zh_date = sys.argv[1:6]
-    card(os.path.join(ROOT, f'assets/og/{slug}.jpg'), en_title, en_date, zh=False)
-    card(os.path.join(ROOT, f'assets/og/{slug}-zh.jpg'), zh_title, zh_date, zh=True)
+    main()

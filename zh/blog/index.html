@@ -9,16 +9,14 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Yuyang Wang">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://yuyang.nl/og-image.jpg">
+    <meta name="twitter:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
     <meta name="twitter:title" content="網誌 — 王昱揚">
     <meta name="twitter:description" content="關於管理科學、研究基礎設施與 AI 範式轉移的文章與觀察。">
     <title>網誌 — 王昱揚</title>
     <meta name="description" content="王昱揚的網誌文章 — 研究基礎設施、科學人工智慧、策略">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -31,82 +29,10 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
-    </script>    <style>
-        :root { --body-font: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif; --heading-font: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif; }
-    <style>
-        .page-heading {
-            padding: 64px 0 8px;
-        }
-        .page-heading h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 40px;
-            font-weight: 700;
-            line-height: 1.15;
-            letter-spacing: -0.3px;
-            margin-bottom: 12px;
-        }
-        .page-heading p {
-            font-size: 16px;
-            font-weight: 400;
-            color: var(--text-secondary);
-        }
-        .posts { padding: 40px 0 64px; }
-        .posts .empty {
-            padding: 48px 0;
-            color: var(--text-muted);
-            font-size: 15px;
-            font-weight: 400;
-        }
-        .post-item {
-            padding: 24px 0;
-            border-bottom: 1px solid var(--border);
-        }
-        .post-item:first-child { border-top: 1px solid var(--border); }
-        .post-item .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 4px;
-        }
-        .post-item h2 {
-            font-size: 22px;
-            font-weight: 600;
-            text-transform: none;
-            letter-spacing: -0.2px;
-            margin-bottom: 6px;
-        }
-        .post-item h2 a {
-            color: var(--text);
-        }
-        .post-item h2 a:hover { color: var(--link); border-bottom: none; }
-        .post-item p {
-            font-size: 15px;
-            font-weight: 400;
-            color: var(--text-secondary);
-            line-height: 1.50;
-        }
-        .post-item .tags {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            margin-top: 8px;
-        }
-        .post-item .tag {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        @media (max-width: 600px) {
-            .page-heading h1 { font-size: 32px; letter-spacing: -0.8px; }
-            nav .links { gap: 16px; }
-        }
-    </style>
-    <meta property="og:image" content="https://yuyang.nl/og-image.jpg">
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
+    </script>
+    <meta property="og:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <link rel="canonical" href="https://yuyang.nl/zh/blog/">
@@ -123,6 +49,7 @@
                 <a href="/zh/projects/">項目</a>
                 <a href="/zh/reading/">閱讀</a>
                 <a href="/zh/blog/" class="active">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/blog/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -140,7 +67,7 @@
         </div>
 
         <div class="posts">
-            <div class="post-item stagger-item scroll-reveal">
+            <div class="post-item">
                 <div class="date">2026 年 11 月 1 日</div>
                 <h2><a href="/zh/blog/zhiyan-atlas/">智驗圖譜：中國自主實驗室的一份公開整理</a></h2>
                 <p>智驗圖譜是一份中英雙語、只用公開來源的中國自主實驗室生態整理：10 個省市的 57 個條目、34 條觀察記錄，以及譯成中文的全球地圖其餘 103 個條目。</p>

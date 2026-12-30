@@ -14,11 +14,9 @@
     <meta name="twitter:description" content="智驗圖譜是一份中英雙語、只用公開來源的中國自主實驗室生態整理：10 個省市的 57 個條目、34 條觀察記錄，以及譯成中文的全球地圖其餘 103 個條目。">
     <title>智驗圖譜：中國自主實驗室的一份公開整理 — 王昱揚</title>
     <meta name="description" content="智驗圖譜是一份中英雙語、只用公開來源的中國自主實驗室生態整理：10 個省市的 57 個條目、34 條觀察記錄，以及譯成中文的全球地圖其餘 103 個條目。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -31,116 +29,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 38px;
-            font-weight: 700;
-            line-height: 1.2;
-            letter-spacing: 0;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 18px;
-            line-height: 1.9;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 25px;
-            font-weight: 700;
-            color: var(--text);
-            letter-spacing: 0;
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body .standfirst {
-            font-size: 19px;
-            line-height: 1.85;
-            color: var(--text-muted);
-            margin-bottom: 28px;
-        }
-        .post-body a {
-            color: var(--text);
-            text-decoration: underline;
-            text-underline-offset: 2px;
-            text-decoration-thickness: 1px;
-            text-decoration-color: var(--border);
-        }
-        .post-body a:hover { text-decoration-color: var(--text); }
-        .post-body sup a {
-            text-decoration: none;
-            font-weight: 600;
-            padding: 0 1px;
-        }
-        .post-body .references {
-            margin-top: 16px;
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 14px;
-            line-height: 1.7;
-            color: var(--text-muted);
-        }
-        .post-body .references li {
-            margin-bottom: 10px;
-        }
-        .post-body .references a { word-break: break-word; }
-        .share-strip {
-            margin-top: 8px;
-            padding-top: 24px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 18px;
-        }
-        .share-strip .share-label {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-        }
-        .share-strip a.share-link {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 14px;
-            color: var(--text-muted);
-            text-decoration: none;
-            border-bottom: 1px solid transparent;
-            transition: color .15s ease, border-color .15s ease;
-        }
-        .share-strip a.share-link:hover {
-            color: var(--text);
-            border-bottom-color: var(--text);
-        }
-    </style>
     <meta property="og:image" content="https://yuyang.nl/assets/og/zhiyan-atlas-zh.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -158,6 +49,7 @@
                 <a href="/zh/projects/">項目</a>
                 <a href="/zh/reading/">閱讀</a>
                 <a href="/zh/blog/">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/blog/zhiyan-atlas/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -204,7 +96,7 @@
             </div>
 
             <div class="post-nav">
-                <a href="/zh/blog/">&larr; 回到網誌</a>
+                <a href="/zh/blog/">回到網誌</a>
             </div>
         </article>
 

@@ -1,0 +1,58 @@
+/* the fonts (the same lines as in shared.css), the crossing, and the slip, shared by both banks */
+@font-face { font-family: UnifrakturMaguntia; src: url(/assets/fonts/unifraktur.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Alegreya; src: url(/assets/fonts/alegreya.woff2) format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'LXGW WenKai TC'; src: url(/assets/fonts/wenkai.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+#over{position:fixed;inset:0;z-index:6;isolation:isolate;padding:8vh 24px 24px;text-align:center;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s;cursor:pointer;text-shadow:0 1px 14px #05070bc0}
+#over.on,.came #over{opacity:1;visibility:visible;transition:opacity .8s}
+.came #over{transition:none}.came #over:not(.on){opacity:0;transition:opacity .8s}
+.came #intro{display:none}
+#over .sh{position:fixed;inset:0;z-index:-1;background:#05070b;transition:opacity 1.5s ease;opacity:0;pointer-events:none}
+.came #over .sh{opacity:1}.came #over.fade .sh{opacity:0}
+#over img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#over img+img{animation:tide 3.8s ease-in-out infinite}#over img+img+img{animation-delay:-1.9s}
+@keyframes tide{0%,100%{opacity:0}50%{opacity:1}}
+#over .yr{display:flex;justify-content:center;align-items:center;gap:.10em;font:400 clamp(110px,17vw,240px)/.86 var(--d)}
+#over .yr i{font:400 .125em/1 var(--z);writing-mode:vertical-rl;letter-spacing:.10em;width:1em;min-height:5.4em;color:#ffc98a}
+#over .pl{font-size:clamp(22px,2.4vw,34px);margin-top:20px;min-height:1.4em}
+#over .pl span{margin-left:.5em;display:inline-block}
+#over .zt{font-size:24px;margin-top:8px;color:#efe7d8;min-height:1.4em}
+#over .nt{font-size:20px;line-height:1.35;max-width:64ch;margin:8px auto 0;color:#d8d0c2;text-wrap:balance}
+#over .br{position:absolute;left:50%;bottom:52px;width:min(300px,60vw);height:3px;margin-left:calc(min(300px,60vw)/-2);background:#f1e8d62e;border-radius:2px;overflow:hidden;opacity:0;transition:opacity .4s}
+#over .br i{display:block;height:100%;background:#ffc98a;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease-out}
+#over.slow .br{opacity:1}
+#over button{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#over .gn{padding:8px 14px;color:#ffc98a;text-decoration:underline;text-underline-offset:5px}
+#over .bk{padding:12px 22px 13px;background:#efe7d8;color:#17120d;border-radius:3px;text-shadow:none}
+#over.on:not(.last):not(.lost):not(.slow) .gn,#over.lost .bk{opacity:1;visibility:visible;transition:opacity .6s}
+/* watching the river or the canal: no words about the bench, only who plays */
+#tune{position:fixed;right:34px;bottom:32px;z-index:1;max-width:min(700px,calc(100vw - 420px));text-align:right;font-size:18px;text-shadow:0 1px 14px #05070be0,0 0 3px #05070ba0;opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+#tune.on{opacity:1;visibility:visible;transition:opacity .8s}
+#tune a{color:inherit;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+body.watch :is(#hint,#down,#keys button){opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:700px){#tune{inset:124px 18px auto;max-width:none;text-align:left;font-size:17px}body.day #tune{color:#0f1c24;text-shadow:0 0 14px #ffffff90}}
+body.cross :is(header,#stamp,#hint,#down,#pick,#gaze,#cap,#tag,#ver){opacity:0!important;pointer-events:none;visibility:hidden}
+body.cross header{transition:opacity .6s,visibility 0s .6s}
+/* the loading screen: the name from the first second, and a way past the scene */
+body:has(#intro:not(.off)) header{z-index:1;color:#efe7d8;text-shadow:none}
+body:has(#intro:not(.off)) header::before{opacity:0}
+body:has(#intro:not(.off)) :is(canvas,header nav,#stamp,#hint,#down,#keys button,#pick,#links){visibility:hidden}
+html:not(.came,.landed) body:has(#intro.off) header{animation:open-name 2.6s}
+html:not(.came,.landed) body:has(#intro.off) :is(header nav,#hint),
+html:not(.came,.landed) body:has(#intro.off) header::before{animation:open-rest 1.9s}
+@keyframes open-name{0%{z-index:1;color:#efe7d8;text-shadow:none}30%{z-index:1;color:#efe7d8;text-shadow:none}99%{z-index:1}}
+@keyframes open-rest{0%,37%{opacity:0}}
+#past{justify-self:center;margin-top:22px;padding:10px 14px;color:#efe7d8;font-size:19px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#efe7d880}
+#past:hover{text-decoration-color:currentColor}
+@media(max-height:440px){#intro{padding:46px 24px 4px}#intro .yr{font-size:min(15vw,27vh)}#place{margin-top:12px;font-size:20px;min-height:1.2em}#note{margin-top:2px;font-size:17px}#bar{margin-top:14px}#past{margin-top:4px}}
+/* the sheet of paper on the way to and from the plain site: paper.js. Its colours are --paper and --night of shared.css */
+html:is(.from-plain,.to-plain)::after{content:'';position:fixed;inset:0;z-index:100;background:#efe7d8;pointer-events:none}
+html.dark-paper::after{background:#0b0e15}
+html.from-plain::after{opacity:0;animation:sheet-up .9s ease-in-out both}
+html.to-plain::after{pointer-events:auto;animation:sheet-down .45s ease-in-out both}
+@keyframes sheet-up{from{opacity:1}}
+@keyframes sheet-down{from{opacity:0}}
+/* a slip of paper that says what did not come: care.js */
+#told{position:fixed;left:50%;top:24vh;z-index:5;width:max-content;max-width:min(27em,calc(100vw - 40px));margin:0;padding:12px 20px 13px;transform:translate(-50%,-8px);background:#efe7d8;color:#17120d;font-size:19px;line-height:1.35;text-align:center;text-wrap:balance;border-radius:3px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .4s,transform .4s,visibility 0s .4s}
+#told.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .4s,transform .4s}
+@media(max-width:700px){#over{padding:9vh 16px 24px}#over .pl{font-size:21px}#over .zt{font-size:20px}#over .nt{font-size:18px}}
+@media(prefers-reduced-motion:reduce){body header,body header nav,body #hint,body header::before{animation:none!important}#told,#told.on,#over,#over.on,#over .sh,.came #over:not(.on){transition:none}#over img+img{animation:none;opacity:0}}

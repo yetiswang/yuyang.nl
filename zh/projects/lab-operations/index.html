@@ -8,16 +8,18 @@
     <meta property="og:url" content="https://yuyang.nl/zh/projects/lab-operations/">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Yuyang Wang">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://yuyang.nl/assets/og/home-zh.jpg">
     <meta name="twitter:title" content="AI 時代的實驗室運營 — 王昱揚">
     <meta name="twitter:description" content="自主儀器、AI 驅動分析與人類研究者交會的運營層。設備是最簡單的部分。">
     <title>AI 時代的實驗室運營 — 王昱揚</title>
     <meta name="description" content="自主儀器、AI 驅動分析與人類研究者交會的運營層。設備是最簡單的部分。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -30,80 +32,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        :root { --body-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; --heading-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; }
-
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 36px;
-            font-weight: 700;
-            line-height: 1.2;
-            letter-spacing: 0;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 17px;
-            line-height: 1.8;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 22px;
-            font-weight: 600;
-            color: var(--text);
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body blockquote {
-            border-left: 3px solid var(--link);
-            margin: 24px 0;
-            padding: 12px 24px;
-            background: var(--bg-alt);
-            border-radius: 4px;
-            font-style: italic;
-            color: var(--text-secondary);
-        }
-        .post-body blockquote p:last-child { margin-bottom: 0; }
-        .post-nav {
-            padding: 24px 0 0;
-            border-top: 1px solid var(--border);
-        }
-        .post-nav a {
-            font-size: 15px;
-            font-weight: 500;
-        }
-        @media (max-width: 600px) {
-            .post-header h1 { font-size: 28px; }
-            .post-body { font-size: 16px; }
-        }
-    </style>
     <link rel="canonical" href="https://yuyang.nl/zh/projects/lab-operations/">
     <link rel="alternate" hreflang="en" href="https://yuyang.nl/projects/lab-operations/">
     <link rel="alternate" hreflang="zh-Hant" href="https://yuyang.nl/zh/projects/lab-operations/">
@@ -118,6 +49,7 @@
                 <a href="/zh/projects/" class="active">項目</a>
                 <a href="/zh/reading/">閱讀</a>
                 <a href="/zh/blog/">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/projects/lab-operations/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -151,7 +83,7 @@
             </div>
 
             <div class="post-nav">
-                <a href="/zh/projects/">&larr; 返回項目</a>
+                <a href="/zh/projects/">返回項目</a>
             </div>
         </article>
 

@@ -2,73 +2,63 @@
 
 The single source of truth for how this site looks and is built. Read this before adding a page, a post, or a component. When you change a shared pattern, update this file in the same commit.
 
-Site: **yuyang.nl** (GitHub Pages, `yetiswang/yuyang.nl`). Bilingual: English at `/`, Traditional Chinese (`zh-Hant`) at `/zh/`. No build step; hand-authored static HTML + one shared stylesheet (`/shared.css`). Per-page `<style>` blocks hold page-specific rules; per-page inline `<script>` holds behaviour (theme toggle, mobile menu, share links). The ZH pages carry their own copy of the inline scripts, so any script fix must be ported to both languages.
+Site: **yuyang.nl** (GitHub Pages, `yetiswang/yuyang.nl`). Bilingual: English at `/`, Traditional Chinese (`zh-Hant`) at `/zh/`. No build step; hand-authored static HTML + one shared stylesheet (`/shared.css`). Per-page inline `<script>` holds behaviour (theme toggle, mobile menu, share links). The ZH pages carry their own copy of the inline scripts, so any script fix must be ported to both languages.
 
 ---
 
 ## 1. Identity
 
 - **Wordmark / logo:** `Hypomnemata` (EN), `虛室` (ZH). Top-left of the nav, links home.
-- **Home intro:** a canvas "node-weaver" ink intro over the content (Three.js procedural ink, vendored in `/vendor/`). Documented separately; do not touch from a blog/post change.
-- **Voice:** quiet, serif, warm paper. Minimal chrome. Content first.
-- **Domain:** `yuyang.nl` (see `CNAME`). Canonical URLs are absolute `https://yuyang.nl/...` and live in each page's `og:url`, plus a `rel="canonical"` link and reciprocal `hreflang` alternates (`en`, `zh-Hant`, `x-default`) in every page's head (added 2026-07-04).
+- **Idea:** the site belongs to two printers' benches, Jingde 1298 and Utrecht 1473. Both live as 3D scenes in `/time-travel/`; the plain pages take their type, paper and red from the cards in those scenes.
+- **Home:** the name, one paragraph, then the entrance: both banks side by side, each a link into its scene. The pictures (`/assets/time/<year>-<hour>.webp`, plus `-s` for small screens) follow the visitor's clock: dawn, day, dusk, night. No file of a scene loads on this page.
+- **The river comes first:** a script at the top of `/index.html` sends a new visitor on to `/time-travel/`. The plain home page stays for whoever chose it, follows a link on this site, goes back to it or reloads it, cannot show the scene (no WebGL 2, 3D drawn by the processor, no `DecompressionStream`; Google has no WebGL), or has a browser that reports a slow line or data saving. Safari and Firefox report neither, so there everyone gets the river. A river that does not answer within 5 seconds gives the plain page, once. In the scenes "Plain site" links to `/#plain`: that shows the plain page and remembers the choice (`front` in localStorage; Safari may forget it after a week without a visit). Links between plain pages use `/`. `/zh/` never sends anyone on.
+- **Voice:** quiet, warm paper, content first.
+- **Domain:** `yuyang.nl` (see `CNAME`). Canonical URLs are absolute `https://yuyang.nl/...` and live in each page's `og:url`, plus a `rel="canonical"` link and reciprocal `hreflang` alternates (`en`, `zh-Hant`, `x-default`) in every page's head.
 
-### Node-weaver intro lifecycle (2026-07-04)
-
-- The game engine script is **identical on `/` and `/zh/`** (it is bilingual: language from `/zh/` path or `localStorage['nw-lang']`). Any engine change: edit the EN block, copy verbatim into `zh/index.html`.
-- `nw-done` semantics: playing to completion or pressing Skip/Esc writes `localStorage['nw-done']` (permanent). The reduced-motion fallback (4 s static card) writes **`sessionStorage` only**, so those visitors get the card again next session, never a locked-out intro.
-- The Three.js ink module (`ink-gl`) is gated: when the overlay is already hidden (nw-done), the ~700 KB vendor import is skipped and the canvas removed. After the paper curl or a skip fade, the module tears itself down (loop stopped, GL disposed, canvas removed) — nothing renders after the intro ends.
-- Footer of both home pages carries a muted "↺ replay the ink intro" / "↺ 重看水墨序章" link that clears `nw-done` and reloads.
+The node-weaver ink intro was removed on 2026-12-29. Git history keeps it.
 
 ---
 
 ## 2. Design tokens (`/shared.css`)
 
-All colour comes from CSS variables on `:root` / `[data-theme]`. **Never hardcode a hex in a page; use the token.** Theme is set on `<html data-theme="light|dark">` and mirrored to `<body>`.
+The styles of the plain pages live in `/shared.css`; they carry no `<style>` block, except one line in `/index.html` that keeps the page dark on its way to the river, before any stylesheet is there. **Never hardcode a hex in a plain page; use the token.** The two scenes keep their own styles and colours, in their page and in `time-travel/cross.css`. Theme is set on `<html data-theme="light|dark">` and mirrored to `<body>`.
 
-| Token | Light | Dark | Use |
+| Token | Light (paper) | Dark (night sky) | Use |
 |---|---|---|---|
-| `--text` | `rgba(0,0,0,.92)` | `rgba(235,230,220,.93)` | body text |
-| `--text-secondary` | `#5a544c` | `#a89888` | secondary |
-| `--text-muted` | `#8a847d` | `#7a7068` | meta, captions, eyebrows |
-| `--bg` | `#f4ede5` (warm paper) | `#1c1a18` | page background |
-| `--bg-alt` | `#ece5dc` | `#262422` | raised surfaces |
-| `--border` | `rgba(0,0,0,.08)` | `rgba(255,255,255,.07)` | hairlines, dividers |
-| `--tag-bg` / `--tag-text` | `#eef4fc` / `#0a6fc0` | `#1a2635` / `#7ab8ff` | category pills |
-| `--link` / `--link-hover` | `#0066c8` / `#004d99` | `#5ba0e0` / `#7ab8ff` | inline links (used sparingly) |
-| `--btn-bg` / `--btn-hover` | `rgba(0,0,0,.04)` / `.08` | `rgba(255,255,255,.06)` / `.10` | buttons |
+| `--text` | `#17120d` | `#efe7d8` | text |
+| `--text-secondary` | `#453b2f` | `#cfc5b3` | summaries, lede |
+| `--text-muted` | `#655a4a` | `#a59a87` | dates, tags, footer |
+| `--bg` | `#efe7d8` | `#0b0e15` | page |
+| `--bg-alt` | `#e4dac7` | `#171c27` | code |
+| `--border` | ink at 18% | paper at 18% | hairlines between items |
+| `--link` | `#8f2016` (seal and rubric red) | `#ffc98a` (lamp) | links |
 
 Theme switch is a **View Transition circular reveal** on the toggle; preference persists in `localStorage['theme']`; default follows `prefers-color-scheme`. A no-flash bootstrap script in `<head>` sets `data-theme` before paint.
+
+The entrance on the home page stands on pictures in both themes, so it uses the benches' own colours: `--paper`, `--night`, `--lamp`, and `--shade` for the dark behind words (`rgb(var(--shade) / 0.6)`).
+
+Not used: accent bars on one side of a block, letter-spaced capitals, pills, cards, arrows after link text.
 
 ---
 
 ## 3. Typography
 
-Two type systems, picked by language.
+- **Display (`--display`):** UnifrakturMaguntia, for the name, page titles, `h2` and years. Capitals such as AI or SDL stand in roman: `<span class="ro">AI</span>`.
+- **Text (`--text-font`):** Alegreya, 20px / 1.55, for everything that is read, including titles in lists.
+- **Chinese headings (`--han`):** Weibei TC where the reader's system has it, else LXGW WenKai TC. **Chinese text:** the serif of the reader's system, Songti TC first, 19px / 1.85; a phone without one uses its own font. Never ship the Weibei font file, or a picture or shape drawn from it.
+- **Carved and printed characters in Jingde:** Yuji Mai, with WenKai for the 25 of the wheel's 1,000 characters that it lacks. `uv run scripts/check-carved.py chromium` compares the wheel, the prints, the seal and the large pieces with the fonts. It does not see the small characters in the tray and on the book: look at those yourself.
+- Chinese inside `<em>` stays upright: `<em lang="zh-Hant">`.
 
-- **English:** body + headings `Source Serif 4` (Georgia fallback); UI / labels / meta `Inter`.
-- **Chinese (zh-Hant):** body + headings `'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif`; UI / labels `Inter`. Slightly looser line-height (1.9 vs 1.7) for Han legibility.
-
-Fonts load per page via Google Fonts: `Inter:300..700` always, plus `Source Serif 4` (EN) or `Noto Serif TC` (ZH). The home page also loads display/handwriting faces for the intro; content pages do not.
-
-**Post type scale** (in each post's `<style>`):
-
-| Element | EN | ZH |
-|---|---|---|
-| `h1` (post title) | Source Serif 4, 40px / 700 / `-0.5px` | Songti, 38px / 700 / `0` |
-| `.standfirst` (lede) | 20px, `--text-muted` | 19px, `--text-muted` |
-| body `p` | 18px / line-height 1.7 | 18px / 1.9 |
-| `h2` (section) | 26px / 600 | 25px / 700 |
-| `.references` | Inter 14px, `--text-muted` | same |
-| `.share-strip .share-label` | Inter 12px / 600 / uppercase / `0.08em` | same (label text `分享`) |
+The fonts are on the site itself, in `assets/fonts`, with their licences. Alegreya and WenKai are cut to the characters the site needs: when `check-site.py` says that one is missing, run `uv run scripts/make-fonts.py` and commit the files it changes. UnifrakturMaguntia is whole and has no letters such as č or ł, so keep names with those out of `h1` and `h2`.
 
 ---
 
 ## 4. Layout
 
-- **Container:** `max-width: 720px; margin: 0 auto; padding: 0 24px;`. One column. Reading measure, not a grid.
-- **Nav:** sticky-feel top bar inside the container — logo (left), `.links` (gap 24px), theme toggle, mobile hamburger. The last link in `.links` is the language switch (`.lang`, 13px, letterspaced): `中文` on EN pages, `EN` on ZH pages, pointing at the mirror URL.
-- **Footer:** centred, muted — `© 2026 Yuyang Wang · Eindhoven, Netherlands` (EN) / `© 2026 王昱揚 · 荷蘭 埃因霍温` (ZH).
+- **Container:** `max-width: 720px`, one column, for every page but the home page.
+- **Home:** `<body class="home">`; nav, name, entrance and sections run to `--edge` (1240px at most), headings beside their section. Stacks under 900px, the two banks stack under 760px.
+- **Nav:** logo left, then `.links` with `Time travel` (`.travel`, link colour) and the language switch (`.lang`) last, theme toggle, hamburger under 760px.
+- **Footer:** left, muted.
 
 ---
 
@@ -82,18 +72,18 @@ Shared markup + the inline theme/menu script. Copy verbatim from an existing pos
 <header class="post-header">
   <div class="date">27 June 2026 · 6 min read</div>   <!-- ZH: 2026 年 6 月 27 日 · N min read -->
   <h1>Title</h1>
-  <span class="category">Category</span>               <!-- pill, --tag-bg/--tag-text -->
+  <span class="category">Category</span>               
 </header>
 ```
 
-### Category pill (`.tag` / `.category`)
-Rounded `9999px`, `--tag-bg` fill, `--tag-text` text, Inter 12px/600. For categories and post tags.
+### Category and tags (`.tag` / `.category`)
+Plain muted italic text (upright in Chinese), no pill.
 
 ### References (optional, for sourced essays)
-`<ol class="references">` at the end of `.post-body`. Inter 14px, `--text-muted`. In-text markers are `<sup><a href="#refN">N</a></sup>`; list items are `<li id="refN">`. Numbers are author-maintained and must stay sequential with no gaps; the browser also auto-numbers the `<ol>`, so list order and `id` order must match. DOIs/arXiv as full `https://` links.
+`<ol class="references">` at the end of `.post-body`. 18px, `--text-secondary`. In-text markers are `<sup><a href="#refN">N</a></sup>`; list items are `<li id="refN">`. Numbers are author-maintained and must stay sequential with no gaps; the browser also auto-numbers the `<ol>`, so list order and `id` order must match. DOIs/arXiv as full `https://` links.
 
 ### Share strip (added 2026-06-28; moved below the title same day)
-Sits **directly below the post header**, between `</header>` and `.post-body`, so readers can share from the top. Eyebrow label + hairline + bare text links, no icons, no cards, no tinted box (house style: eyebrow + hairline + bare list). The `border-top` hairline separates the title/meta cluster from the share row. Targets: **X, LinkedIn, Bluesky**.
+Sits **directly below the post header**, between `</header>` and `.post-body`, so readers can share from the top. Label, hairline and bare text links; no icons, no cards, no tinted box. The `border-top` hairline separates the title/meta cluster from the share row. Targets: **X, LinkedIn, Bluesky**.
 
 Markup (label `Share` on EN, `分享` on ZH):
 ```html
@@ -105,7 +95,7 @@ Markup (label `Share` on EN, `分享` on ZH):
 </div>
 ```
 
-CSS (in the post `<style>`): hairline `border-top: 1px solid var(--border)`, `display:flex; gap:18px; align-items:center; flex-wrap:wrap`. Label is the uppercase Inter eyebrow; links are `--text-muted`, underline-on-hover to `--text`.
+CSS: `.share-strip` in `/shared.css`.
 
 Behaviour (inline `<script>`, identical EN/ZH): build the share URLs at runtime from the page's own `og:url` and `og:title` (title suffix `— Yuyang Wang` / `— 王昱揚` stripped). This keeps every post's links correct with zero per-post hardcoding.
 ```
@@ -137,11 +127,29 @@ To add a network later: add one `<a data-share="...">` and one entry to the scri
 
 ## 8. Add a new blog post — checklist
 
-1. Create `blog/<slug>/index.html` from an existing post (copy head, `<style>`, nav, article scaffold, scripts). Set `og:url`, `og:title`/`twitter:title` (`Title — Yuyang Wang`), `og:description`, `meta description`, `<title>`, and the `canonical` + `hreflang` links (self URL + `/zh/` twin).
+1. Create `blog/<slug>/index.html` from an existing post (copy head, nav, article scaffold, scripts). Set `og:url`, `og:title`/`twitter:title` (`Title — Yuyang Wang`), `og:description`, `meta description`, `<title>`, and the `canonical` + `hreflang` links (self URL + `/zh/` twin).
 2. Write the body in `.post-body`; add `.standfirst`, `h2` sections, and `references` if sourced.
 3. Keep the **share strip** below the header / before `.post-body` (already in the template).
 4. Add the entry to `blog/index.html` (newest first), to `sitemap.xml`, and as an `<item>` in `/feed.xml` (RSS, newest first).
-5. Create the ZH twin at `zh/blog/<slug>/index.html` (Noto Serif TC fonts, `虛室` nav, `EN` lang link, `分享` share label), add to `zh/blog/index.html` and `sitemap.xml`.
+5. Create the ZH twin at `zh/blog/<slug>/index.html` (`虛室` nav, `EN` lang link, `分享` share label), add to `zh/blog/index.html` and `sitemap.xml`.
 6. Wire reciprocal language links between the two.
-7. **Generate the per-post OG cards** (added 2026-07-04): `assets/og/<slug>.jpg` + `assets/og/<slug>-zh.jpg`, 1200×630 — warm paper (`bg_light.webp` cover-crop), eyebrow `YUYANG WANG · HYPOMNEMATA` / `王昱揚 · 虛室` (Inter 560 tracked / Songti TC Bold), title in Source Serif 4 wght 700 opsz 26 (≤3 lines, shrink to fit) / Songti TC Bold for ZH, date bottom-left muted, `center.webp` 昱 ink blot 150px bottom-right, JPEG q86. Point both `og:image` and `twitter:image` (card `summary_large_image`) at them. Pillow gotcha: variable-font axis order differs — Source Serif 4 is `[Weight, Optical Size]`, Inter is `[Optical size, Weight]`; always check `get_variation_axes()` first. Listings keep the generic `/og-image.jpg`.
-8. Commit, push, hard-refresh-verify both URLs live.
+7. **Make the share pictures:** `uv run scripts/make-og.py chromium`. It reads title and date from the posts (`.post-header`) and writes all of `assets/og/` and `og-image.jpg`: the title on paper, above the bench in Utrecht for English and in Jingde for Chinese. Point `og:image` and `twitter:image` at `assets/og/<slug>.jpg` or `<slug>-zh.jpg`, with `summary_large_image`. The two scenes have `time-1298.jpg` and `time-1473.jpg`; every other page uses `/og-image.jpg`, or `/assets/og/home-zh.jpg` in Chinese. Run the script again after a changed title: no check sees an old picture.
+8. Run the checks below, commit, push, and look at both URLs live.
+
+## 9. Checks
+
+Each needs [uv](https://docs.astral.sh/uv/) and takes about a minute. `--base https://yuyang.nl` tests the live site.
+
+```bash
+uv run scripts/check-site.py chromium      # and webkit
+uv run scripts/check-scenes.py chromium 1298   # and 1473, cross, front, plain, paper, and per scene -fails, -use, -water, -view, -hours, -leaving, -back; and webkit
+uv run scripts/check-carved.py chromium    # after a change of the carved or printed characters
+```
+
+- After every change of `shared.css`, run `python3 scripts/stamp-css.py`. It puts the file's fingerprint behind the link on every page, so nobody gets new pages with old styles.
+- The pictures at the entrance are photographs of the scenes: after a change in one, run `uv run scripts/make-entrance.py chromium 1298` (or `1473`), then `make-og.py`, which uses them.
+- The page fade (`@view-transition`) is dropped on the way to a scene, by the `pageswap` line in every head: Chrome 149 stops drawing a scene that it fades into. Instead a sheet of paper in the colour of the plain site lifts off the scene, and settles over it on the way back (`time-travel/paper.js`).
+- A scene that cannot run says so on its loading screen and links to the plain site (`time-travel/way-out.js`): no 3D graphics, a file that failed or stalled, or graphics memory taken away by a phone.
+- **Music:** "Watch the river" and "Watch the canal" bring one piece each (`time-travel/music.js`): fetched on the click, once through, under the sound button, gone when the visitor turns back. The water goes down a little under it. Both recordings are CC BY, so the player is named while it sounds and on the plain home pages.
+- Once a scene is open, `time-travel/care.js` keeps the visitor informed: an hour or a crossing whose pictures do not come is undone and said on a slip of paper, and the sound rests in a hidden tab.
+- The scenes wait for pictures with `unpacked()`, never with `decode()` alone: Chrome 149 and older refuse many large pictures at once.

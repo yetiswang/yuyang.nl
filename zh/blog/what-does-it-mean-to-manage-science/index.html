@@ -17,11 +17,9 @@
     <meta name="twitter:description" content="科學管理不是行政管理，而是創造原本不會存在的發現條件。">
     <title>管理科學意味著什麼？ — 王昱揚</title>
     <meta name="description" content="在荷蘭大學管理科學的思考 — 關於研究基礎設施、AI 範式轉移與基礎建設的哲學觀察。">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/shared.css">
+    <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/shared.css?v=86051bc1">
     <script>
         (function() {
             try {
@@ -34,113 +32,9 @@
                 document.documentElement.setAttribute('data-theme', 'light');
             }
         })();
+        // no page fade on the way to a scene: Chrome 149 stops drawing the scene after it
+        addEventListener('pageswap', e => { if (e.viewTransition && e.activation?.entry?.url?.includes('/time-travel/')) { e.viewTransition.ready.catch(() => {}); e.viewTransition.skipTransition(); } });
     </script>
-    <style>
-        :root { --body-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; --heading-font: 'Songti TC', 'Noto Serif TC', 'STSong', 'PingFang TC', serif; }
-
-        .post-header {
-            padding: 64px 0 8px;
-        }
-        .post-header .date {
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 12px;
-        }
-        .post-header h1 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 36px;
-            font-weight: 700;
-            line-height: 1.2;
-            letter-spacing: 0;
-            margin-bottom: 16px;
-            text-wrap: balance;
-        }
-        .post-header .category {
-            display: inline-block;
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--tag-text);
-            background: var(--tag-bg);
-            padding: 4px 8px;
-            border-radius: 9999px;
-            letter-spacing: 0.125px;
-        }
-        .post-body {
-            padding: 40px 0 64px;
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 17px;
-            line-height: 1.8;
-            color: var(--text);
-        }
-        .post-body p {
-            margin-bottom: 20px;
-        }
-        .post-body h2 {
-            font-family: 'Songti TC', 'Noto Serif TC', 'SimSun', 'STSong', serif;
-            font-size: 22px;
-            font-weight: 600;
-            color: var(--text);
-            margin-top: 48px;
-            margin-bottom: 16px;
-            text-transform: none;
-        }
-        .post-body blockquote {
-            margin: 40px 0;
-            padding: 28px 0;
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-            font-family: 'Noto Serif TC', 'Source Serif 4', Georgia, serif;
-            font-size: 24px;
-            line-height: 1.55;
-            color: var(--text);
-            text-align: center;
-            text-wrap: balance;
-        }
-        .post-body blockquote p { margin: 0; }
-        .post-body blockquote p:last-child { margin-bottom: 0; }
-        .post-nav {
-            padding: 24px 0 0;
-            border-top: 1px solid var(--border);
-        }
-        .post-nav a {
-            font-size: 15px;
-            font-weight: 500;
-        }
-        @media (max-width: 600px) {
-            .post-header h1 { font-size: 28px; }
-            .post-body { font-size: 16px; }
-        }
-        .share-strip {
-            margin-top: 8px;
-            padding-top: 24px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 18px;
-        }
-        .share-strip .share-label {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--text-muted);
-        }
-        .share-strip a.share-link {
-            font-family: 'Inter', system-ui, sans-serif;
-            font-size: 14px;
-            color: var(--text-muted);
-            text-decoration: none;
-            border-bottom: 1px solid transparent;
-            transition: color .15s ease, border-color .15s ease;
-        }
-        .share-strip a.share-link:hover {
-            color: var(--text);
-            border-bottom-color: var(--text);
-        }
-    </style>
     <link rel="canonical" href="https://yuyang.nl/zh/blog/what-does-it-mean-to-manage-science/">
     <link rel="alternate" hreflang="en" href="https://yuyang.nl/blog/what-does-it-mean-to-manage-science/">
     <link rel="alternate" hreflang="zh-Hant" href="https://yuyang.nl/zh/blog/what-does-it-mean-to-manage-science/">
@@ -155,6 +49,7 @@
                 <a href="/zh/projects/">項目</a>
                 <a href="/zh/reading/">閱讀</a>
                 <a href="/zh/blog/">網誌</a>
+                <a href="/time-travel/" class="travel">時空之旅</a>
                 <a href="/" class="lang">EN</a>
                 </div>
             <button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode">
@@ -203,7 +98,7 @@
 
                 <p>而科學管理者的角色也在隨之改變。</p>
 
-                <p>管理者的工作不再只是採購設備和聘用人員。而是設計人類好奇心與機器驅動發現之間的<em>介面</em>。如何建立一個能加速而非取代的自動化實驗室？如何評估一個模型，不是看基準分數，而是看它是否產生了更好的科學？如何為一位花一半時間訓練模型的 researcher 重新設計職業路徑？</p>
+                <p>管理者的工作不再只是採購設備和聘用人員。而是設計人類好奇心與機器驅動發現之間的<em lang="zh-Hant">介面</em>。如何建立一個能加速而非取代的自動化實驗室？如何評估一個模型，不是看基準分數，而是看它是否產生了更好的科學？如何為一位花一半時間訓練模型的 researcher 重新設計職業路徑？</p>
 
                 <p>這些不是技術問題。它們是披著技術外衣的組織設計問題。</p>
 
@@ -237,7 +132,7 @@
             </div>
 
             <div class="post-nav">
-                <a href="/zh/blog/">&larr; 返回網誌</a>
+                <a href="/zh/blog/">返回網誌</a>
             </div>
         </article>
 

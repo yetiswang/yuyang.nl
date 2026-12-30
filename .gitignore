@@ -1,2 +1,2 @@
-# fonts fetched by scripts/make-og.py
+# the full fonts, for scripts/make-fonts.py and scripts/check-carved.py
 scripts/.fonts/
