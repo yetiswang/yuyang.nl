@@ -7,6 +7,7 @@
     uv run scripts/check-site.py chromium
     uv run scripts/check-site.py webkit --base https://yuyang.nl
 """
+import json
 import re
 from io import BytesIO
 
@@ -169,6 +170,17 @@ def scene_words(tally, context, base):
         tally.check(words in texts[name], f'{name} no longer says "{words}"')
 
 
+def fetched_ahead(tally, context, base):
+    """The files a scene names in `import {...} from` are on the list that the crossing fetches ahead."""
+    banks = json.loads((ROOT / 'time-travel/banks.json').read_text(encoding='utf-8'))
+    for year, files in {'1298': ('index.html', 'wheel.js'), '1473': ('utrecht.html', 'ubench.js', 'ucellar.js')}.items():
+        source = ''.join((ROOT / 'time-travel' / file).read_text(encoding='utf-8') for file in files)
+        needed = set(re.findall(r"import\s*\{[^}]*\}\s*from\s*'\./([\w-]+\.js)'", source))
+        for kind, lists in banks[year].items():
+            missing = needed - set(lists['all'])
+            tally.check(needed and not missing, f'banks.json, {year} {kind}: missing {sorted(missing)}')
+
+
 def links_work(tally, context, base, links):
     for link in sorted(links):
         tally.check(context.request.get(link).status == 200, f'dead link {link}')
@@ -282,7 +294,7 @@ def main():
         page = context.new_page()
         tally.listen(page)
         page.goto(base + PLAIN)  # remembered from here on: `/` stays the plain home page
-        for check in (sources, share_pictures, sitemap_complete, scene_words):
+        for check in (sources, share_pictures, sitemap_complete, scene_words, fetched_ahead):
             check(tally, context, base)
         links_work(tally, context, base, pages(tally, page, base))
         for check in (fonts_load, fonts_cover_the_site, chinese_without_weibei, theme_is_kept, phone_menu, contrast, entrance, entrance_without_script):

@@ -27,7 +27,7 @@ import time
 from io import BytesIO
 from statistics import median
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import TimeoutError, sync_playwright
 
 from sitelib import BANKS, PLAIN, READY, ROOT, Tally, arguments, launch, loaded_fonts, site
@@ -849,6 +849,46 @@ def brightness(pixel):
     return .2126 * red + .7152 * green + .0722 * blue
 
 
+WATER_AT = {'1298': (250, 232, 450, 70), '1473': (450, 290, 340, 95)}  # open water in a window of 960 by 574: left, top, width, height
+
+
+def water_runs(tally, browser, base, year):
+    """Ripples run: half a second later the mirror image is another one. In Jingde the river takes them to the right,
+    slower along the bank. The clock of the water stands still here, and the check sets it. The canal is looked at by day:
+    at night lamps and stars in the water flicker by themselves."""
+    page = quiet_page(browser, viewport={'width': 960, 'height': 574})
+    page.goto(base + BANKS[year] + f"?skip&dpr=1&t={22 if year == '1298' else 12}")
+    settle(page)
+    page.wait_for_timeout(1500)
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate("() => { window.clock = 0; Object.defineProperty(window.__q.U.uT, 'value', {get: () => clock, set() {}}) }")
+    left, top, width, height = WATER_AT[year]
+
+    def water(at):
+        page.evaluate('at => { clock = at; return new Promise(go => requestAnimationFrame(() => requestAnimationFrame(go))) }', at)
+        return Image.open(BytesIO(page.screenshot(clip={'x': left, 'y': top, 'width': width, 'height': height}))).convert('L')
+
+    changed = lambda one, other: ImageStat.Stat(ImageChops.difference(one, other)).mean[0]
+    seen = {start: [water(start + after) for after in (0, .25, .5, 30)] for start in (40, 90, 140, 190)}
+    share = sum(changed(now, soon) for now, _, soon, _ in seen.values()) / sum(changed(now, late) for now, _, _, late in seen.values())
+    tally.check(.55 < share < .95, f'{year}: after half a second {share:.0%} of the mirror image has changed')
+    if year == '1473':
+        return
+
+    def pace(row):  # how far the ripples on this row go in a second, in metres
+        def misses(shift):
+            return sum(changed(now.crop((40, row, width - 40, row + 2)), soon.crop((40 + shift, row, width - 40 + shift, row + 2)))
+                       for now, soon, *_ in seen.values())
+        metres = page.evaluate("""([x, y]) => { const {cam, U} = window.__q
+          const on = x => { const d = cam.position.clone().set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(cam).sub(cam.position); return -d.x / d.z * .93 }
+          return on(x + 1) - on(x) }""", [left + width / 2, top + row + 1])
+        return min(range(-30, 31), key=misses) * metres * 4
+
+    middle, bank = median(map(pace, range(4, 30, 4))), median(map(pace, range(56, 68, 3)))
+    tally.check(.08 < middle < .5, f'{year}: the river runs at {middle:.2f} metres per second to the right')
+    tally.check(0 < bank < .7 * middle, f'{year}: along the bank it runs at {bank:.2f}, in the middle at {middle:.2f} metres per second')
+
+
 def nothing_dead_over_the_water(tally, browser, base, year):
     """What does nothing in the view is not offered there, and the bench catches up quietly afterwards."""
     page, asked = with_music(browser, base, year)
@@ -891,6 +931,7 @@ FLAMES = {  # where a flame burns: the part of the page that has it, the shared 
     '1298': {'': ('window.__q', 'U', 'uFl')},
     '1473': {'': ('window.__q.BE', 'B', 'uK'), '&cellar': ('window.__q.CE', 'B', 'uK')},
 }
+DRAWN = {'1298': {'': 'window.__q.flame'}, '1473': {'': 'window.__q.BE.kit.Fm', '&cellar': 'window.__q.CE.Fm'}}
 
 
 def flame_page(browser, base, year, place, hour, prepare=lambda page: None):
@@ -995,15 +1036,58 @@ def buttons_know_the_flame(tally, browser, base, year):
             tally.check(offered(page, flame) in button.inner_text(), f'{year}{place}: after {press} press the button says "{button.inner_text()}"')
 
 
-def light_stays_at_the_flame(tally, browser, base, year):
-    """The light trembles with the flame by a few millimetres. It does not wander away from it."""
-    for place, (part, shared, _) in FLAMES[year].items():
-        page = flame_page(browser, base, year, place, 22)
-        path = page.evaluate(f"""async () => {{ const path = []
-          for (let i = 0; i < 40; i++) {{ path.push({part}.{shared}.uL.value.toArray()); await new Promise(go => setTimeout(go, 50)) }}
-          return path }}""")
-        reach = max(max(axis) - min(axis) for axis in zip(*path))
-        tally.check(0 < reach < .012, f'{year}{place}: the light wanders over {reach * 1000:.0f} mm')
+def flame_looks_like_a_flame(tally, browser, base, year):
+    """Soot glows in the upper part only. Around the wick you look through the flame, and its foot has a thin blue edge."""
+    for place in FLAMES[year]:
+        page, where = quiet_page(browser, viewport={'width': 960, 'height': 720}, device_scale_factor=4), year + place  # below 700 it is a phone
+        page.goto(base + BANKS[year] + f'?skip&dpr=4&t=22{place}')
+        settle(page)
+        sharp = page.evaluate('() => window.__q.R.domElement.height / innerHeight')
+        tally.check(sharp == 4, f'{where}: drawn at {sharp} dots per point, too coarse to see the edge of a flame')
+        page.wait_for_timeout(2500)
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.evaluate(f"""() => {{ const flame = {DRAWN[year][place]}  // alone in the dark: a bright wall behind it would hide its faults
+          let all = flame; while (all.parent) all = all.parent
+          all.traverse(thing => {{ if (thing.isMesh && thing !== flame) thing.layers.disableAll() }}) }}""")
+        page.wait_for_timeout(500)
+        at = f"""up => {{ const flame = {DRAWN[year][place]}, v = flame.getWorldPosition(flame.position.clone())  // the end of the wick
+          v.z += up / 1000; v.project(window.__q.cam)
+          return [(v.x * .5 + .5) * innerWidth, (.5 - v.y * .5) * innerHeight] }}"""
+        (x, top), (_, bottom) = page.evaluate(at, 38), page.evaluate(at, -4)
+        high = bottom - top
+        light = Image.open(BytesIO(page.screenshot(clip={'x': x - high * .35, 'y': top, 'width': high * .7, 'height': high}))).convert('RGB')
+        brightest = [max(sum(light.getpixel((i, j))) for i in range(light.width)) for j in range(light.height)]
+        part = lambda a, b: brightest[int(light.height * a):int(light.height * b)]
+        glow, foot = max(part(.2, .6)), median(part(.80, .97))
+        tally.check(glow > 450 and foot < .8 * glow, f'{where}: the foot of the flame is {foot / max(glow, 1):.0%} as bright as its middle')
+        blue = max(b - r for r, _, b in light.crop((0, int(light.height * .72), light.width, light.height)).getdata())
+        tally.check(blue > 12, f'{where}: the foot of the flame has no blue edge ({blue})')
+
+
+def flame_rests_and_flutters(tally, browser, base, year):
+    """A flame in still air stands almost still, and now and then it flutters for a moment. The light in the scene follows
+    the drawn flame, and stays within a few millimetres of it. (In Jingde both take one shared value.)"""
+    pages = [(place, flame, flame_page(browser, base, year, place, 22)) for place, flame in FLAMES[year].items()]
+    for place, (part, shared, strength), page in pages:
+        page.evaluate(f"""() => {{ window.path = []; const clock = window.__q.U.uT, start = clock.value  // the scene's own seconds
+          const look = () => {{ const {{uL, {strength}}} = {part}.{shared}
+            path.push([clock.value - start, {strength}.value, {DRAWN[year][place]}.material.uniforms.uFl.value, ...uL.value.toArray()])
+            if (clock.value < start + 14) requestAnimationFrame(look); else window.seen = true }}
+          requestAnimationFrame(look) }}""")
+    for place, _, page in pages:
+        page.wait_for_function('() => window.seen', timeout=60000)
+        path, where = page.evaluate('() => path'), year + place
+        apart = max(abs(light - drawn) for _, light, drawn, *_ in path)
+        tally.check(apart < .01, f'{where}: the light and the drawn flame differ by {apart:.2f}')
+        halves = {}
+        for now, light, *_ in path:
+            halves.setdefault(int(now * 2), []).append(light)
+        swings = [max(part) - min(part) for part in halves.values()]
+        still = sum(swing < .06 for swing in swings) / len(swings)
+        tally.check(still > .4, f'{where}: the flame stands still {still:.0%} of the time')
+        tally.check(max(swings) > .12, f'{where}: in 14 seconds the flame does not flutter once ({max(swings):.2f})')
+        reach = max(max(axis) - min(axis) for axis in zip(*(place for _, _, _, *place in path)))
+        tally.check(0 < reach < .012, f'{where}: the light wanders over {reach * 1000:.0f} mm')
 
 
 def lamp_follows_the_hour(tally, browser, base, year):
@@ -1022,13 +1106,13 @@ def lamp_follows_the_hour(tally, browser, base, year):
 WORKS = (head, opens, words_and_pieces, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
 FAILS = (no_graphics, old_browser, file_missing, download_stalls, arrival_fails, memory_taken)
 USE = (controls_apart, hidden_tab, every_word_prints)
-FLAME = (flame_obeys, light_stays_at_the_flame, lamp_follows_the_hour, buttons_know_the_flame)
+FLAME = (flame_obeys, flame_looks_like_a_flame, flame_rests_and_flutters, lamp_follows_the_hour, buttons_know_the_flame)
 SOUND = (first_breath_is_heard, one_sound_hangs)
 HOURS = (hour_missing, hour_hangs, last_hour_wins, clock_alone)
 LEAVING = (departure_fails, departure_hangs, site_data_blocked)
 BACK = (turning_back, turning_back_at_the_far_side, stopped_at_the_door, page_restored, back_shortcut)
 WATER = (music_over_the_water, music_ends, music_missing)
-VIEW = (credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
+VIEW = (water_runs, credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
 PARTS = {'': WORKS, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'flame': FLAME, 'sound': SOUND, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
 
 

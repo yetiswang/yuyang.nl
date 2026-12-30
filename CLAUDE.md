@@ -27,8 +27,8 @@ Pushing `main` publishes the site within a few minutes. Push only when the owner
 - `time-travel/index.html`: Jingde, with `wheel.js` (type table). `utrecht.html`: Utrecht, with `ubench.js` (bench) and `ucellar.js` (press).
 - `time-travel/cross.js`, `ucross.js`, `banks.json`: the crossing, and the files it fetches ahead. A file that a scene loads at its
   start belongs in `banks.json`, under `desk` and `phone`.
-- `time-travel/care.js`, `way-out.js`, `paper.js`, `music.js`: messages when something fails, the way out, the paper between
-  the plain site and the scenes, the music.
+- `time-travel/care.js`, `way-out.js`, `paper.js`, `music.js`, `flame.js`: messages when something fails, the way out, the paper
+  between the plain site and the scenes, the music, the flame.
 - `assets/fonts/`, `assets/og/`, `assets/time/`: made by the scripts above, never edited by hand.
 
 ## Rules

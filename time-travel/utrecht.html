@@ -192,7 +192,8 @@ vec4 leaf(vec2 p,float px){vec4 o=vec4(0.);p+=uT*vec2(.0105,-.0182);for(int k=0;
   vec3 cc=mix(vec3(.24,.105,.035),vec3(.62,.36,.07),h1(i+4.4));cc=mix(cc,vec3(.10,.050,.022),smoothstep(.55,.9,h1(i+6.6)));cc*=.80+.35*q.y*sin(a)+.22*smoothstep(.09,.0,abs(q.y));o=mix(o,vec4(cc,1.),m);}return o;}
 vec3 water(vec3 d){float z=max(-d.z,.0012),t=(WZ+uE.z)/z;vec2 P=uE.xy+d.xy*t;float LP=length(P),far=smoothstep(.015,.22,z),fp=uPx*t/z; // fp: size of one pixel on the water
  float lw=log2(max(fp*512.*.16,1.));
- vec2 a=textureLod(tW,P*vec2(.045,.060)+uT*vec2(.0030,-.0021),lw).rg-.5,b=textureLod(tW,P.yx*vec2(.16,.13)+uT*vec2(-.0062,.0050),lw+1.6).gr-.5,e=textureLod(tW,P*vec2(.52,.44)+uT*vec2(.016,.011),lw+3.2).rg-.5,gu=vec2(textureLod(tW,P*.011+uT*vec2(.0013,.0009),1.).b);
+ // ripples run along the canal, each size at its own pace in metres per second, the long ones ahead
+ vec2 a=textureLod(tW,(P-uT*vec2(-.216,.208))*vec2(.045,.060),lw).rg-.5,b=textureLod(tW,(P-uT*vec2(-.021,.199)).yx*vec2(.16,.13),lw+1.6).gr-.5,e=textureLod(tW,(P-uT*vec2(-.074,.095))*vec2(.52,.44),lw+3.2).rg-.5,gu=vec2(textureLod(tW,P*.011+uT*vec2(.0013,.0009),1.).b);
  float br=smoothstep(.42,.70,gu.x);vec2 s=a*.60+b*(.30+.7*br)+e*(.10+.9*br)*far;
  vec3 n=normalize(vec3(s*mix(.012,.052,far),1.)),r=reflect(d,n);r.z=max(r.z,.0012);
  vec2 rh=normalize(r.xy);float rt=r.z/length(r.xy),B=1e5;vec2 q=uvp(vec2(atan(r.x,r.y),asin(r.z)));
