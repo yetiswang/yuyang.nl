@@ -10,6 +10,8 @@ Looks at the pictures (the wheel, the prints, the seal) and at the 3D shapes of 
 The small characters in the tray and on the book are not compared.
 Needs YujiMai-Regular.ttf (https://github.com/google/fonts, folder ofl/yujimai) and LXGWWenKaiTC-Bold.ttf in scripts/.fonts.
 """
+import re
+
 import numpy as np
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -21,7 +23,7 @@ SCENE = ROOT / 'time-travel'
 YUJI, WENKAI = (ROOT / 'scripts/.fonts' / name for name in ('YujiMai-Regular.ttf', 'LXGWWenKaiTC-Bold.ttf'))
 IN_YUJI = TTFont(YUJI, lazy=True).getBestCmap()
 WHEEL = (ROOT / 'scripts/thousand-characters.txt').read_text(encoding='utf-8').strip()
-LARGE = '人儀思資研'
+LARGE = re.search("names='(.+?)'", (SCENE / 'wheel.js').read_text(encoding='utf-8'))[1]  # what the scene says its large pieces are
 SIZE = 64  # pixels a side in which two drawings are compared
 ALIKE = .94  # measured: .95 and more for the right typeface, .80 in the middle for Weibei
 
@@ -89,10 +91,10 @@ def drawings(page, base):
             yield file, character, sheet[row:row + cell, column:column + cell]
     for at, character in enumerate(LARGE):
         yield f'print{at}.webp', character, picture(f'print{at}.webp')
-    yield 'print.webp', '研', picture('print.webp')
+    yield 'print.webp', LARGE[-1], picture('print.webp')
     yield 'seal.webp', '昱', picture('seal.webp')[70:-70, 70:-70]  # inside its frame
     page.goto(base + '/404.html')
-    shapes = [('g-wheel.pak', f'H{at}', character) for at, character in enumerate(LARGE)] + [('g-bench.pak', 'M_hero', '研')]
+    shapes = [('g-wheel.pak', f'H{at}', character) for at, character in enumerate(LARGE)] + [('g-bench.pak', 'M_hero', LARGE[-1])]
     tops = page.evaluate(TOP, [shape[:2] for shape in shapes])
     for file, name, character in shapes:
         yield f'{file} {name}', character, seen_from_above(tops[name])

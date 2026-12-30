@@ -37,8 +37,8 @@ OPEN = "() => window.__q && (window.__q.open || document.querySelector('#intro')
 MODE = "() => typeof window.__q.mode === 'function' ? window.__q.mode() : window.__q.BE.mode"
 VEIL = "() => { const o = document.querySelector('#over'); return getComputedStyle(o).visibility + o.className }"
 VEIL_ON = "() => document.querySelector('#over').classList.contains('on')"
-CAN_SKIP = """() => { const c = document.querySelector('#over').classList
-  return c.contains('on') && !c.contains('last') }"""
+CAN_SKIP = """() => { const c = document.querySelector('#over')?.classList  // none while the next page is still arriving
+  return !!c && c.contains('on') && !c.contains('last') }"""
 LEFTOVERS = """() => ({
   body: document.body.classList.contains('cross'),
   pictures: document.querySelectorAll('#over img').length,
@@ -283,8 +283,8 @@ def crossing(tally, browser, base):
     free_again(tally, page, '1298')
 
 
-SIZES = ((320, 568), (390, 844), (701, 900), (740, 360), (768, 1024), (820, 1180), (844, 390), (980, 700),
-         (1024, 768), (1194, 834), (1250, 800), (1440, 860))
+SIZES = ((320, 568), (360, 740), (390, 844), (701, 900), (740, 360), (768, 1024), (820, 1180), (844, 390), (980, 700),
+         (1024, 768), (1110, 760), (1194, 834), (1250, 800), (1440, 860))
 COVERED = """() => [...document.querySelectorAll('header a, header button, #pick button, #stamp, #down, #tune a')].filter(control => {
   const box = control.getBoundingClientRect()
   if (!box.width || !control.checkVisibility({checkOpacity: true, checkVisibilityCSS: true})) return false
@@ -294,8 +294,42 @@ COVERED = """() => [...document.querySelectorAll('header a, header button, #pick
     return !top || top.closest('a, button') !== control
   })
 }).map(control => control.innerText.replace(/\\s+/g, ' '))"""
+TOGETHER = """() => {
+  const lines = ['header', '#pick', '#hint', '#stamp'].flatMap(name => {
+    const texts = document.createTreeWalker(document.querySelector(name) || new Text(), NodeFilter.SHOW_TEXT), found = []
+    while (texts.nextNode()) {
+      if (!texts.currentNode.parentElement.checkVisibility({checkOpacity: true, checkVisibilityCSS: true})) continue
+      const range = document.createRange()
+      range.selectNodeContents(texts.currentNode)
+      for (const box of range.getClientRects()) found.push({name, box, words: texts.currentNode.data.trim()})
+    }
+    return found
+  })
+  return lines.flatMap((one, i) => lines.slice(i + 1).filter(other => other.name !== one.name && one.box.left < other.box.right
+    && other.box.left < one.box.right && one.box.top < other.box.bottom && other.box.top < one.box.bottom).map(other => one.words + ' / ' + other.words))
+}"""
 ONE_LINE = """() => { const name = document.querySelector('h1'), size = parseFloat(getComputedStyle(name).fontSize)
   return name.getBoundingClientRect().height < size * 1.5 && document.querySelector('header nav').getBoundingClientRect().right <= innerWidth }"""
+ROW = """() => {
+  const words = [...document.querySelectorAll('#pick span')].filter(word => word.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}))
+  return {seen: words.map(word => word.textContent), ends: Math.max(...words.map(word => word.getBoundingClientRect().bottom)),
+    pale: parseFloat(getComputedStyle(document.querySelector('header'), '::before').height)}
+}"""
+PRINT = """async place => {  // the large character on the sheet is the one in print<place>.webp
+  const file = new Image()
+  file.src = `print${place}.webp`
+  await file.decode()
+  const [shown, asked] = [window.__q.sheet.material.uniforms.tP.value.image, file].map(picture => {
+    const small = new OffscreenCanvas(64, 64).getContext('2d')
+    small.drawImage(picture, 0, 0, 64, 64)
+    return small.getImageData(0, 0, 64, 64).data
+  })
+  return shown.every((value, i) => Math.abs(value - asked[i]) < 4)
+}"""
+LETTERS = """window.letters = []  // every piece of text that is drawn on a canvas
+  const draw = CanvasRenderingContext2D.prototype.fillText
+  CanvasRenderingContext2D.prototype.fillText = function (text, ...place) { window.letters.push(text); return draw.call(this, text, ...place) }"""
+WORDS = {'People': '同舟', 'Tools': '利器', 'Ideas': '新知', 'Funding': '共濟', 'Research': '求索'}
 HOUR = "() => (document.querySelector('#sky b') || document.querySelector('#sky')).textContent"
 DUSK = {'1298': '**/dusk.webp', '1473': '**/u-*_dusk.avif'}
 NIGHT = {'1298': '**/dawn.webp', '1473': '**/u-*_night.avif'}  # the crossing goes by night
@@ -353,12 +387,44 @@ def told(page, words):
       return !!told && told.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}) && told.innerText.includes(words) }""", words)
 
 
+def words_and_pieces(tally, browser, base, year):
+    """In Jingde every theme has its Chinese word, and the piece on the type table is one character of that word."""
+    if year != '1298':
+        return
+    page = noon(browser, base, year)
+    row = page.locator('#pick button').evaluate_all("all => all.map(one => [one.querySelector('b').textContent, one.querySelector('span').textContent])")
+    tally.check(dict(row) == WORDS, f'{year}: below the table stands {dict(row)}')
+    named = page.evaluate("() => window.__q.PK.filter(thing => /^w[0-9]$/.test(thing.k)).map(thing => thing.label)")
+    tally.check({theme: word for word, theme in named} == WORDS, f'{year}: the pieces on the table are called {named}')
+    pieces = page.evaluate('() => window.__q.WH().heroes.map(piece => piece.c)')
+    tally.check(len(pieces) == 5 and all(piece in word for piece, word in zip(pieces, WORDS.values())), f'{year}: the pieces are {pieces}')
+
+
+def every_word_prints(tally, browser, base, year):
+    """Each of the five words prints a sheet of its own: the theme, the Chinese word, and the large character that belongs to it."""
+    if year != '1298':
+        return
+    page = quiet_page(browser)
+    page.add_init_script(LETTERS)
+    page.goto(base + BANKS[year] + '?skip&dpr=1&t=12')
+    settle(page)
+    for place, (theme, word) in enumerate(WORDS.items()):
+        page.evaluate('() => { window.letters = [] }')
+        page.locator('#pick button').nth(place).click()
+        tally.check(soon(page, "() => window.__q.mode() === 'open'", timeout=20000), f'{year}: {theme} does not print')
+        letters = page.evaluate('() => window.letters')
+        tally.check(theme in letters and word in ''.join(letters), f'{year}: the sheet of {theme} says {letters}')
+        tally.check(page.evaluate(PRINT, place), f'{year}: the sheet of {theme} carries another large character')
+        page.click('#x')
+        soon(page, "() => window.__q.mode() === 'idle'")
+
+
 def controls_apart(tally, browser, base, year):
     """No control lies on another one, from a small phone to a desktop."""
     small = [size for size in SIZES if min(size) < 700]  # these get the lighter models for phones
     for sizes in (small, [size for size in SIZES if size not in small]):
         page = noon(browser, base, year, viewport={'width': sizes[0][0], 'height': sizes[0][1]})
-        fit(tally, page, year, sizes)
+        fit(tally, page, year, sizes, words=year == '1298')
         page.context.close()
 
 
@@ -398,13 +464,19 @@ def photo_goes_on(tally, browser, base, year):
     tally.check(stripe < 1.8, f'stripes above the photo, {stripe:.1f} strong')
 
 
-def fit(tally, page, year, sizes):
+def fit(tally, page, year, sizes, words=False):
     for width, height in sizes:
         page.set_viewport_size({'width': width, 'height': height})
         page.wait_for_timeout(900)
         covered = page.evaluate(COVERED)
         tally.check(not covered, f'{year} at {width}x{height}: covered are {covered}')
+        together = page.evaluate(TOGETHER)
+        tally.check(not together, f'{year} at {width}x{height}: these run into each other: {together}')
         tally.check(page.evaluate(ONE_LINE), f'{year} at {width}x{height}: the name breaks, or the menu runs off the page')
+        if words:
+            row = page.evaluate(ROW)
+            tally.check(row['seen'] == list(WORDS.values()), f'{year} at {width}x{height}: of the words to choose from only {row["seen"]} are there')
+            tally.check(row['ends'] > 200 or width <= 700 or row['pale'] - row['ends'] > 25, f'{year} at {width}x{height}: the words end at {row["ends"]:.0f}, the pale band behind them at {row["pale"]}')
 
 
 def hour_missing(tally, browser, base, year):
@@ -947,9 +1019,9 @@ def lamp_follows_the_hour(tally, browser, base, year):
     tally.check(now == (False, 'Light'), f'{year}: blown out at dusk it burns: {now[0]}, and a click would: {now[1]}')
 
 
-WORKS = (head, opens, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
+WORKS = (head, opens, words_and_pieces, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
 FAILS = (no_graphics, old_browser, file_missing, download_stalls, arrival_fails, memory_taken)
-USE = (controls_apart, hidden_tab)
+USE = (controls_apart, hidden_tab, every_word_prints)
 FLAME = (flame_obeys, light_stays_at_the_flame, lamp_follows_the_hour, buttons_know_the_flame)
 SOUND = (first_breath_is_heard, one_sound_hangs)
 HOURS = (hour_missing, hour_hangs, last_hour_wins, clock_alone)

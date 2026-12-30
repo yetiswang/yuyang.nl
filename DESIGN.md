@@ -47,6 +47,7 @@ Not used: accent bars on one side of a block, letter-spaced capitals, pills, car
 - **Text (`--text-font`):** Alegreya, 20px / 1.55, for everything that is read, including titles in lists.
 - **Chinese headings (`--han`):** Weibei TC where the reader's system has it, else LXGW WenKai TC. **Chinese text:** the serif of the reader's system, Songti TC first, 19px / 1.85; a phone without one uses its own font. Never ship the Weibei font file, or a picture or shape drawn from it.
 - **Carved and printed characters in Jingde:** Yuji Mai, with WenKai for the 25 of the wheel's 1,000 characters that it lacks. `uv run scripts/check-carved.py chromium` compares the wheel, the prints, the seal and the large pieces with the fonts. It does not see the small characters in the tray and on the book: look at those yourself.
+- **The five themes in Jingde** each have a Chinese word of two characters: 同舟 People, 利器 Tools, 新知 Ideas, 共濟 Funding, 求索 Research. The large piece and its print carry one of the two (同 器 知 濟 求), the whole word stands beside them. The words are in `time-travel/index.html`, the carved characters in `time-travel/wheel.js`.
 - Chinese inside `<em>` stays upright: `<em lang="zh-Hant">`.
 
 The fonts are on the site itself, in `assets/fonts`, with their licences. Alegreya and WenKai are cut to the characters the site needs: when `check-site.py` says that one is missing, run `uv run scripts/make-fonts.py` and commit the files it changes. UnifrakturMaguntia is whole and has no letters such as č or ł, so keep names with those out of `h1` and `h2`.

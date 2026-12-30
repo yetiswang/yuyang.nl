@@ -1,7 +1,7 @@
 import{unpak}from'./pak.js';
 // The turning type table. Loaded at the start, except with ?v=bench.
 export default async function({T,S,U,mat,move,geo,tex,get,X,PRE,phone,BIG,rel,V3,Eu,play,still,WC,WF}){
- const C=WC,FLOOR=-.026,S5=Math.PI*2/5,SZ=.0262,DEEP=.0245,HR=.667,names='人儀思資研';
+ const C=WC,FLOOR=-.026,S5=Math.PI*2/5,SZ=.0262,DEEP=.0245,HR=.667,names='同器知濟求';
  const jobs=[['Wa','W_alb',{srgb:1,max:phone?2048:BIG}],['Wo','W_orm',{max:2048}],['Wn','W_nrm',{max:phone?1024:2048}],['Ha','H_alb',{srgb:1,max:phone?2048:BIG}],['Ho','H_orm',{max:2048}],['Hn','H_nrm',{max:phone?2048:BIG}]].map(async([k,f,o])=>{X[k]=await tex((phone?PRE.replace('-','s-'):PRE)+f+'.avif',o)});
  jobs.push(tex(phone?'gs-glyphs.avif':'glyphs.avif',{an:8,max:phone?2048:3072}).then(t=>X.gl=t));for(let i=0;i<5;i++)jobs.push(tex(`print${i}.webp`).then(t=>X['pr'+i]=t));
  const bin=await unpak(await get(PRE+'wheel.pak'));await Promise.all(jobs);
