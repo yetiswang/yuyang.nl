@@ -133,6 +133,10 @@ To add a network later: add one `<a data-share="...">` and one entry to the scri
 4. Add the entry to `blog/index.html` (newest first), to `sitemap.xml`, and as an `<item>` in `/feed.xml` (RSS, newest first).
 5. Create the ZH twin at `zh/blog/<slug>/index.html` (`虛室` nav, `EN` lang link, `分享` share label), add to `zh/blog/index.html` and `sitemap.xml`.
 6. Wire reciprocal language links between the two.
+   Then add the post to the two scenes by hand; no check notices a missing one.
+   - `time-travel/index.html`: `WRI` (the open book, newest first), `ZH` (its Chinese page) and the fitting theme in `TH` or `RES`. A post in `ZH` must also stand in `WRI`, or the scene does not start on phones.
+   - `time-travel/ubench.js`: `WRI`. `time-travel/ucellar.js`: `NEW` (three sheets on a line, the newest posts) and the fitting theme in `WORDS`.
+   - The lists in Jingde and `NEW` are printed on pages of a fixed size: let a new entry take the place of an old one, and look at the page on a computer and on a phone. `WRI` in `ubench.js` and `WORDS` can grow.
 7. **Make the share pictures:** `uv run scripts/make-og.py chromium`. It reads title and date from the posts (`.post-header`) and writes all of `assets/og/` and `og-image.jpg`: the title on paper, above the bench in Utrecht for English and in Jingde for Chinese. Point `og:image` and `twitter:image` at `assets/og/<slug>.jpg` or `<slug>-zh.jpg`, with `summary_large_image`. The two scenes have `time-1298.jpg` and `time-1473.jpg`; every other page uses `/og-image.jpg`, or `/assets/og/home-zh.jpg` in Chinese. Run the script again after a changed title: no check sees an old picture.
 8. Run the checks below, commit, push, and look at both URLs live.
 
