@@ -404,6 +404,50 @@ def words_and_pieces(tally, browser, base, year):
     tally.check(len(pieces) == 5 and all(piece in word for piece, word in zip(pieces, WORDS.values())), f'{year}: the pieces are {pieces}')
 
 
+# how far the window reaches to the left and down, in radians
+EDGES = """() => { const {lk, cam} = window.__q, half = cam.fov * Math.PI / 360; return [lk[0] - Math.atan(Math.tan(half) * cam.aspect), lk[1] - half] }"""
+
+
+def beer_and_wharf(tally, browser, base, year):
+    """The beer and the wharf can be pointed at in the picture. They say what they are and link to where that is written. The bare bench says nothing."""
+    if year != '1473':
+        return
+    page = quiet_page(browser)
+    page.goto(base + BANKS[year] + '?skip&dpr=1&t=12')
+    settle(page)
+    page.wait_for_timeout(1200)
+    spots = page.evaluate("""() => { const {cam, BE} = window.__q, seen = v => { v.project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] }
+      return {Beer: seen(BE.W(-.398, -.05, .06)), Wharf: [innerWidth * .146, innerHeight * .625], '': seen(BE.W(-.58, -.16, 0))} }""")
+    for name, spot in spots.items():
+        page.mouse.move(*spot)
+        page.wait_for_timeout(300)
+        said = page.evaluate("() => { const tag = document.querySelector('#tag'); return tag.classList.contains('on') ? tag.textContent : '' }")
+        tally.check(said == name, f'{year}: pointing at {name or "the bare bench"} says "{said}"')
+        if not name:
+            continue
+        page.mouse.click(*spot)
+        page.wait_for_timeout(900)
+        head = page.inner_text('#cap h2') if page.is_visible('#cap') else ''
+        links = page.locator('#cap small a').evaluate_all('all => all.map(a => a.href)')
+        tally.check(head == name, f'{year}: a click on {name} opens "{head}"')
+        tally.check(len(links) == 2 and all(link.startswith('https://') for link in links), f'{year}: sources of {name}: {links}')
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(2000)
+        tally.check(not page.is_visible('#cap'), f'{year}: {name} does not close')
+    for width, height in (1280, 800), (2560, 1080), (844, 390), (390, 844):
+        page.set_viewport_size({'width': width, 'height': height})
+        page.evaluate("() => [...document.querySelectorAll('#keys button')].find(b => b.textContent === 'Wharf').click()")
+        page.wait_for_timeout(1500)
+        opened, _ = page.evaluate(EDGES)
+        page.evaluate('() => window.__q.look(-3, -1, true)')
+        left, low = page.evaluate(EDGES)
+        # the picture ends at 1.26 to the left; the corners of the window reach a little further than its middle
+        tally.check(min(opened, left) > -1.14 and low > -.71, f'{year}: at the wharf a window of {width}x{height} opens at {opened:.2f} and can look left to {left:.2f}, down to {low:.2f}')
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(1500)
+    page.context.close()
+
+
 def every_word_prints(tally, browser, base, year):
     """Each of the five words prints a sheet of its own: the theme, the Chinese word, and the large character that belongs to it."""
     if year != '1298':
@@ -1296,6 +1340,72 @@ def far_egrets(tally, browser, base, year):
     page.context.close()
 
 
+def egrets_in_the_river(tally, browser, base, year):
+    """The ripples break the mirror image of the egrets: half a second later most of it is another one, though the birds hold still."""
+    if year != '1298':
+        return
+    page = quiet_page(browser, viewport={'width': 1100, 'height': 700})
+    page.goto(base + BANKS[year] + '?skip&dpr=1&t=12')
+    settle(page)
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate('''() => { const {birds, river} = window.__q, {frame} = birds; window.moment = 551
+      birds.frame = () => frame.call(birds, moment, 1); river(true) }''')
+    page.wait_for_timeout(6000)  # until the view and the wind have come to rest
+    page.evaluate(CLOCK_BY_HAND)
+
+    def river(moment, at):
+        page.evaluate('moment => { window.moment = moment }', moment)
+        page.evaluate(CLOCK_AT, at)
+        return Image.open(BytesIO(page.screenshot(clip={'x': 0, 'y': 400, 'width': 1100, 'height': 240}))).convert('L').getdata()
+
+    now, soon = ([bird - empty if abs(bird - empty) > 3 else 0 for bird, empty in zip(river(7, at), river(551, at))] for at in (40, 40.5))  # two egrets, and none
+    seen = sum(map(abs, now)) + sum(map(abs, soon))
+    changed = sum(abs(a - b) for a, b in zip(now, soon)) / max(seen, 1)
+    tally.check(seen > 3000, f'{year}: the river hardly mirrors the egrets: {seen}')
+    tally.check(changed > .6, f'{year}: the ripples do not break the egrets in the river: half a second later {changed:.0%} of them has changed')
+    page.context.close()
+
+
+# the raft under way: its length and how deep it lies in metres, and where hull and water meet on the screen
+RAFT = """river => { const {MV, CX, cam} = window.__q, raft = MV ? MV.raft.g : CX.raft, mesh = MV ? MV.raft.m : raft, box = mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox)
+  window.hull = mesh.geometry
+  const at = raft.position.clone().setZ(river).project(cam), size = raft.scale.x
+  return {long: (box.max.x - box.min.x) * size, deep: river - raft.position.z - box.min.z * size, x: (at.x + 1) / 2 * innerWidth, y: (1 - at.y) / 2 * innerHeight} }"""
+RIVER_SURFACE = {'1298': -.60, '1473': -1.60}  # where the water lies in each scene, in metres
+
+
+def raft_on_the_river(tally, browser, base, year):
+    """Under way the raft is big enough for a man, lies in the water of the river itself, and the ripples break its mirror image."""
+    page = quiet_page(browser, viewport={'width': 1100, 'height': 700})
+    page.route('**/banks.json', lambda route: None)  # the other bank never comes, so the raft stays on the river
+    page.goto(base + BANKS[year] + '?skip&dpr=1&t=12')
+    settle(page)
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate("() => ([...document.querySelectorAll('#keys button')].find(b => /^Cross/.test(b.textContent)) || document.querySelector('#stamp')).click()")
+    page.wait_for_timeout(6000)
+    raft = page.evaluate(RAFT, RIVER_SURFACE[year])
+    tally.check(2 < raft['long'] < 3.5, f'{year}: the raft is {raft["long"]:.2f} m long')
+    tally.check(.05 < raft['deep'] < .4, f'{year}: the raft lies {raft["deep"]:.2f} m deep in the river')
+    if raft['long'] < 2:  # a toy above the river: no use looking for it in the water
+        page.context.close()
+        return
+    page.evaluate(CLOCK_BY_HAND)
+    clip = {'x': raft['x'] - 150, 'y': raft['y'] + 12, 'width': 300, 'height': 90}
+
+    def river(there, at):
+        page.evaluate('there => hull.setDrawRange(0, there ? Infinity : 0)', there)
+        page.evaluate(CLOCK_AT, at)
+        return Image.open(BytesIO(page.screenshot(clip=clip))).convert('L').getdata()
+
+    now, soon = ([with_it - empty if abs(with_it - empty) > 3 else 0 for with_it, empty in zip(river(True, at), river(False, at))] for at in (40, 42))
+    seen = sum(map(abs, now)) + sum(map(abs, soon))
+    changed = sum(abs(a - b) for a, b in zip(now, soon)) / max(seen, 1)
+    tally.check(seen > 20000, f'{year}: the river hardly mirrors the raft: {seen}')
+    # without ripples 10 to 13% changes, because the water around it moves; with them 21% on the canal and 41% on the river
+    tally.check(changed > .16, f'{year}: the ripples do not break the raft in the river: two seconds later {changed:.0%} of it has changed')
+    page.context.close()
+
+
 # puts the cloud clock ahead; the clouds are drawn on the way, as they would be in that time
 LATER = """seconds => { const {clouds, U} = window.__q; for (let s = 0; s < seconds; s += .02) clouds.frame(.02, U.uSu.value, U.uCv.value) }"""
 
@@ -1487,14 +1597,14 @@ def higher_by_night(tally, browser, base, year):
 
 WORKS = (head, opens, words_and_pieces, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
 FAILS = (no_graphics, old_browser, file_missing, download_stalls, arrival_fails, memory_taken)
-USE = (controls_apart, hidden_tab, every_word_prints)
+USE = (controls_apart, hidden_tab, beer_and_wharf, every_word_prints)
 FLAME = (flame_obeys, flame_looks_like_a_flame, flame_rests_and_flutters, lamp_follows_the_hour, buttons_know_the_flame)
 SOUND = (first_breath_is_heard, one_sound_hangs)
 HOURS = (hour_missing, hour_hangs, last_hour_wins, clock_alone)
 LEAVING = (departure_fails, departure_hangs, site_data_blocked)
 BACK = (turning_back, turning_back_at_the_far_side, stopped_at_the_door, page_restored, back_shortcut)
 WATER = (music_over_the_water, music_ends, music_missing)
-VIEW = (water_runs, boat_in_the_canal, reeds_live, bank_as_fine_as_reeds, birds_fly, far_egrets, clouds_drift, cloud_shadow, bench_without_sun, credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
+VIEW = (water_runs, boat_in_the_canal, reeds_live, bank_as_fine_as_reeds, birds_fly, far_egrets, egrets_in_the_river, raft_on_the_river, clouds_drift, cloud_shadow, bench_without_sun, credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
 SKY = (stars_of_that_year, dark_at_the_poles, higher_by_night, home_from_the_stars)
 PARTS = {'': WORKS, 'sky': SKY, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'flame': FLAME, 'sound': SOUND, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
 

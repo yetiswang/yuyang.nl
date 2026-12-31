@@ -6,6 +6,11 @@ export const YR=[[1298,'大德二年','Jingde, Anhui','旌德','「不一月而�
 [1345,'至正五年','Zhu Bishan, silversmith','朱碧山','張騫乘槎，誤入銀河。','He signs the silver raft that carries you now. Its rider is Zhang Qian, who in the legend lost his way in the Milky Way, in Chinese the Silver River.'],
 [1455,'MCCCCLV','Mainz, on the Rhine','美因茲','古騰堡聖經約於此時印成。','Gutenberg\'s Bible is finished, about this year.'],
 [1473,'MCCCCLXXIII','Utrecht, Trajectum ad Rhenum','烏特勒支','北尼德蘭第一部印有年份的書。','The first dated book of the northern Netherlands is printed here. The old name means the crossing on the Rhine.']];
+// Under way the silver cup is a raft for a grown man: twelve times its size on the bench, 16 metres out and in the water itself.
+// Both banks look at it from the same height, so the picture handed over fits. eye: metres above the river. draught and half, the half width of the hull, are those of the cup
+export const RAFT={size:12,far:16,aside:-.1,eye:1.85,draught:.0154,half:.045,turn:.12};
+// from the bank (k=0) to that place (k=1): it swells to its full size over the bank, comes down on the water not half way, and sails off. rise: how much higher its path goes over the bank
+export function sail(from,to,river,k,rise=0){const part=(a,b)=>io(Math.min(1,Math.max(0,(k-a)/(b-a)))),s=from.s+(to.s-from.s)*part(0,.42),p=from.p.clone().lerp(to.p,k);p.z=from.p.z+(river-RAFT.draught*s-from.p.z)*part(.10,.48)+rise*Math.sin(Math.PI*Math.min(1,k/.48)**.6);return{p,q:from.q.clone().slerp(to.q,part(0,.6)),s}}
 const $=s=>document.querySelector(s),io=x=>x*x*(3-2*x),PAGE={1298:'index.html',1473:'utrecht.html'};
 export default function({here,still,phone,Q}){
  const to=here===1298?1473:1298,o=$('#over'),y=o.querySelector('.yr span'),ca=o.querySelector('.yr i'),pl=o.querySelector('.pl'),zt=o.querySelector('.zt'),nt=o.querySelector('.nt'),gn=o.querySelector('.gn'),bk=o.querySelector('.bk'),br=o.querySelector('.br');

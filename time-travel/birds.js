@@ -19,7 +19,7 @@ const JACKDAW = {
   colours: { [BODY]: [0.024, 0.026, 0.033], [BILL]: [0.02, 0.02, 0.02], [LEGS]: [0.02, 0.02, 0.02], [NAPE]: [0.15, 0.155, 0.165] }, thin: 0.05,
 }
 
-const VERTEX = `attribute vec2 aPart;attribute vec3 aBeat;uniform float uHalf,uMirror,uT;uniform vec2 uRest,uStroke;varying vec3 vP,vN;varying float vPart,vSeen;
+const VERTEX = `attribute vec2 aPart;attribute vec3 aBeat;uniform float uHalf,uMirror;uniform vec2 uRest,uStroke;varying vec3 vP,vN;varying float vPart,vSeen;
 void main(){vec3 p=position,n=normal;float side=aPart.x,beat=aBeat.x,power=aBeat.y;
  if(side!=0.){float out_=abs(p.x),wrist=uHalf*.42,k=out_/uHalf;
   float shoulder=mix(uRest.x,uStroke.x*sin(beat)+.10,power),hand=shoulder+mix(uRest.y,uStroke.y*sin(beat-1.15)-.10,power);
@@ -29,12 +29,12 @@ void main(){vec3 p=position,n=normal;float side=aPart.x,beat=aBeat.x,power=aBeat
   float lean=mix(shoulder,hand,smoothstep(.34,.5,k));n=normalize(vec3(-side*sin(lean),-.5*power*k*cos(beat)-.12,cos(lean)));}
  p.z-=.10*power*uHalf*sin(beat); // the body rises as the wings go down
  vec4 at=instanceMatrix*vec4(p,1.);vP=at.xyz;vN=mat3(instanceMatrix)*n;vPart=aPart.y;vSeen=aBeat.z;
- if(uMirror>.5){vP.z=-1.2-vP.z;vN.z=-vN.z;float far=length(vP.xy);vP.x+=far*.0022*sin(vP.z*2.6+uT*2.3);vP.z+=far*.0016*sin(vP.x*3.1-uT*1.9);} // in the river of Jingde, .6 metres below the table
+ if(uMirror>.5){vP.z=-1.2-vP.z;vN.z=-vN.z;} // upside down under the river of Jingde, .6 metres below the table
  gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);gl_Position.z=0.;}` // no bird is too far to be drawn
 
-const FRAGMENT = `uniform vec3 uColours[4];uniform float uThin,uMirror;varying vec3 vP,vN;varying float vPart,vSeen;
+const FRAGMENT = `uniform vec3 uColours[4];uniform float uThin;varying vec3 vP,vN;varying float vPart,vSeen;
 void main(){if(vSeen<.01||hidden(vP))discard;vec3 n=normalize(vN);if(dot(n,cameraPosition-vP)<0.)n=-n;
- gl_FragColor=vec4(lit(uColours[int(vPart+.5)],n,uThin,vP),vSeen*(uMirror>.5?.34:1.));}`
+ gl_FragColor=vec4(lit(uColours[int(vPart+.5)],n,uThin,vP),vSeen);}`
 
 function shape(T, bird) {
   const place = [], normal = [], part = [], faces = []
@@ -92,17 +92,18 @@ const jackdaws = over => (i, t) => {
 }
 
 // light is GLSL: bool hidden(vec3 at) and vec3 lit(vec3 colour,vec3 facing,float thin,vec3 at), in the colours of the scene
-function flock(T, scene, bird, count, flight, { material, light, order, mirror }) {
+// under: a second scene for the same birds upside down, as a river without ripples would show them
+function flock(T, scene, bird, count, flight, { material, light, order, under }) {
   const made = shape(T, bird), beat = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3), V = () => new T.Vector3()
   const here = V(), next = V(), before = V(), ahead = V(), right = V(), up = V(), pull = V(), matrix = new T.Matrix4(), size = V()
   made.setAttribute('aBeat', beat.setUsage(T.DynamicDrawUsage))
   // blended, and yet not called transparent: three.js draws what is transparent last, over the table
-  const meshes = (mirror ? [1, 0] : [0]).map(uMirror => {
+  const meshes = (under ? [1, 0] : [0]).map(uMirror => {
     const look = { uHalf: bird.half, uRest: new T.Vector2(...bird.rest), uStroke: new T.Vector2(...bird.stroke), uThin: bird.thin, uMirror, uColours: [0, 1, 2, 3].map(k => new T.Vector3(...bird.colours[k])) }
-    const mesh = new T.InstancedMesh(made, material(VERTEX, light + FRAGMENT, Object.fromEntries(Object.entries(look).map(([name, value]) => [name, { value }])), { side: T.DoubleSide, blending: T.CustomBlending, depthTest: false, depthWrite: false }), count)
+    const mesh = new T.InstancedMesh(made, material(VERTEX, light + FRAGMENT, Object.fromEntries(Object.entries(look).map(([name, value]) => [name, { value }])), { side: T.DoubleSide, blending: T.CustomBlending, blendSrcAlpha: T.OneFactor, depthTest: false, depthWrite: false }), count)
     mesh.frustumCulled = false
     mesh.renderOrder = order
-    scene.add(mesh)
+    ;(uMirror ? under : scene).add(mesh)
     return mesh
   })
   const to = (v, found) => v.set(...found.at)
@@ -131,5 +132,6 @@ function flock(T, scene, bird, count, flight, { material, light, order, mirror }
   }
 }
 
-export const flyEgrets = (T, scene, look) => flock(T, scene, EGRET, 11, egrets, { ...look, mirror: true })
+// under: the scene of the mirror picture the river looks them up in
+export const flyEgrets = (T, scene, look) => flock(T, scene, EGRET, 11, egrets, look)
 export const flyJackdaws = (T, scene, look) => flock(T, scene, JACKDAW, look.phone ? 15 : 23, jackdaws(look.phone ? 6 : 9), look)
