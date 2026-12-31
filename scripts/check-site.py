@@ -9,11 +9,12 @@
 """
 import json
 import re
+from datetime import datetime
 from io import BytesIO
 
 from fontTools.ttLib import TTFont
-from PIL import Image
-from playwright.sync_api import sync_playwright
+from PIL import Image, ImageStat
+from playwright.sync_api import Error, TimeoutError, sync_playwright
 
 from sitelib import (BANKS, PLAIN, ROOT, Tally, arguments, characters, fingerprint, is_chinese, launch, loaded_fonts, site,
                      without_weibei)
@@ -299,6 +300,201 @@ def entrance_without_script(tally, page, base):
     tally.check(hrefs == list(BANKS.values()), f'without JavaScript the entrance leads to {hrefs}')
 
 
+def ink_on(page, share):
+    """How dark the title is with this share of its printing done."""
+    page.evaluate("""share => {
+      const title = document.querySelector('h1')
+      title.style.animation = 'none'
+      title.getAnimations()
+      title.style.animation = ''
+      const print = title.getAnimations()[0]
+      print.pause()
+      print.currentTime = share * print.effect.getTiming().duration * .999
+    }""", share)
+    title = Image.open(BytesIO(page.locator('h1').screenshot())).convert('L')
+    return title.getpixel((title.width - 1, 0)) - ImageStat.Stat(title).mean[0]  # the paper is not ink
+
+
+def titles_are_printed(tally, page, base):
+    page = moving(tally, page)
+    page.add_init_script("""window.printed = 0
+    addEventListener('animationstart', event => { if (event.animationName === 'print') window.printed++ })""")
+    for path in ('/blog/', '/zh/projects/', '/blog/building-plaudio/', PLAIN):
+        page.goto('about:blank')
+        page.goto(base + path)
+        page.evaluate('document.fonts.ready')
+        times = page.evaluate('printed')
+        tally.check(times == 1, f'{path}: the title is printed {times} times')
+        if times:
+            start, half, end = (ink_on(page, share) for share in (0, .5, 1))
+            tally.check(start < .6 * end and start < half < .97 * end, f'{path}: the ink goes from {start:.1f} by {half:.1f} to {end:.1f}')
+    page.context.close()
+
+
+def titles_are_waited_for(tally, page, base):
+    """Chrome shows a page before all of it has arrived. Without this pair the title is not there yet when it should travel."""
+    for path in page_paths():
+        html = page.request.get(base + path).text()
+        if '<header class="post-header">' in html:
+            pair = '<link rel="expect" href="#title" blocking="render">' in html.split('</head>')[0], len(re.findall('<h1 id="title"', html))
+            tally.check(pair == (True, 1), f'{path}: the page can be shown before its title is there')
+
+
+def titles_need_no_picture(tally, page, base):
+    """On a poor line the title is there as soon as the page is."""
+    page = moving(Tally(), page)
+    page.route('**/*.webp', lambda route: route.abort())
+    page.goto(base + '/blog/', wait_until='domcontentloaded')
+    page.evaluate('document.fonts.ready')
+    page.wait_for_timeout(1000)
+    title = Image.open(BytesIO(page.screenshot(clip=page.locator('h1').bounding_box()))).convert('L')
+    tally.check(title.getextrema()[0] < 60, 'the title waits for a picture')
+    page.context.close()
+
+
+def titles_travel(tally, page, base):
+    """From a list to the page a title leads to, and back; what travels is not printed again."""
+    kind = page.context.browser.browser_type
+    own = None
+    if kind.name == 'chromium':  # the one of Playwright draws no transition between pages, the installed Chrome does
+        try:
+            own = kind.launch(channel='chrome')
+        except Error:
+            tally.check(False, 'the travelling titles need the installed Google Chrome')
+            return
+    page = moving(tally, page, own)
+    page.add_init_script("""window.printed = 0
+    window.travelled = undefined
+    addEventListener('animationstart', event => { if (event.animationName === 'print') window.printed++ })
+    addEventListener('pageswap', () => { window.travelled = undefined })  // a page can be kept and shown again
+    addEventListener('pagereveal', async event => {
+      if (!event.viewTransition) return
+      await event.viewTransition.ready
+      const found = document.getAnimations().some(a => a.effect.pseudoElement === '::view-transition-group(title)')
+      await event.viewTransition.finished  // a title that is still on its way does not turn round
+      window.travelled = found
+    })""")
+
+    def leave(way):
+        page.wait_for_timeout(300)
+        way()
+        page.wait_for_function('window.travelled !== undefined')
+        return page.evaluate('travelled')
+
+    def follow(link):
+        return leave(lambda: page.locator(link).first.evaluate('link => { travelled = undefined; setTimeout(() => link.click()) }'))
+
+    for there, title in (('/blog/', '.post-item h2 a >> nth=1'), ('/zh/projects/', '.post-item h2 a'), (PLAIN, '.featured h3 a')):
+        page.goto('about:blank')
+        page.goto(base + there)
+        page.locator(title).first.scroll_into_view_if_needed()
+        tally.check(follow(title), f'{there}: the title does not travel to its page')
+        tally.check(page.evaluate('printed') == 0, f'{there}: a title that travelled is printed again')
+        tally.check(leave(page.go_back), f'{there}: the title does not travel back')
+
+    tally.check(follow('.post-item h2 a, .featured h3 a'), 'the title does not travel a second time')
+    page.evaluate('scrollTo(0, 1e6)')
+    tally.check(not leave(page.go_back), 'a title comes flying from far outside the window')
+    tally.check(not follow('nav a[href="/reading/"]') and page.evaluate('printed') == 1, 'the title of a page without a title in the list is not printed')
+    page.goto(base + '/blog/')
+    page.goto(base + page.locator('.post-item h2 a').last.get_attribute('href'))
+    tally.check(not follow('nav a[href="/blog/"]'), 'a title flies out of the window to its place far down the list')
+    (own or page.context).close()
+
+
+# How much a part of the picture changes in most of a second: [left, top, right, bottom] in shares of it
+CHANGE = """async ({ number, parts }) => {
+  const canvas = document.querySelectorAll('.bank canvas')[number]
+  const frame = () => new Promise(done => requestAnimationFrame(() => {
+    const copy = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height }).getContext('2d')
+    copy.drawImage(canvas, 0, 0)
+    done(parts.map(([a, b, c, d]) => copy.getImageData(a * canvas.width, b * canvas.height, (c - a) * canvas.width, (d - b) * canvas.height).data))
+  }))
+  // a canvas reads as empty until it is drawn in this frame, though the window still shows the last one:
+  // so ask for the frame from a task of its own, after the picture has asked
+  const look = async () => {
+    for (let tries = 0; ; tries++) {
+      await new Promise(done => setTimeout(done))
+      const parts = await frame()
+      if (tries > 30 || parts[0].some((tone, i) => i % 4 < 3 && tone)) return parts
+    }
+  }
+  const first = await look()
+  await new Promise(done => setTimeout(done, 700))
+  return (await look()).map((now, i) => now.reduce((sum, tone, k) => sum + Math.abs(tone - first[i][k]), 0) / now.length)
+}"""
+MOVING_PARTS = {  # the sky, a piece of water, the flame
+    '1298': ([0, 0, 1, .2], [.3, .3, .7, .42], [.33, .725, .365, .765]),
+    '1473': ([0, 0, 1, .2], [.5, .4, .8, .5], [.295, .605, .32, .64]),
+}
+
+
+def pictures_live(tally, page, base):
+    """Water and flame move, and the sky above them stands still. On a phone the second picture starts below the window."""
+    for size in ({'width': 1440, 'height': 900}, {'width': 390, 'height': 700}):
+        page = moving(tally, page, viewport=size)
+        page.clock.set_fixed_time(datetime(2026, 12, 31, 22))
+        page.add_init_script("""window.first = []
+        new MutationObserver(changes => changes.forEach(change => change.addedNodes.forEach(node => {
+          if (node.nodeName !== 'CANVAS') return
+          const copy = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }).getContext('2d')
+          copy.drawImage(node, 0, 0, 40, 40)
+          first.push(Math.max(...copy.getImageData(0, 0, 40, 40).data.filter((tone, i) => i % 4 < 3)))
+        }))).observe(document, { childList: true, subtree: true })""")
+        for path in (PLAIN, '/zh/'):
+            where = f'{path} at {size["width"]}'
+            page.goto('about:blank')
+            page.goto(base + path)
+            try:
+                page.wait_for_function("document.querySelectorAll('.bank canvas').length === 2", timeout=10_000)
+            except TimeoutError:
+                tally.check(False, f'{where}: the pictures stand still')
+                continue
+            tally.check(min(page.evaluate('first')) > 40, f'{where}: a picture is black before it moves')
+            for number, (year, parts) in enumerate(MOVING_PARTS.items()):
+                page.locator('.bank').nth(number).scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
+                sky, water, flame = page.evaluate(CHANGE, {'number': number, 'parts': parts})
+                for name, change in (('water', water), ('flame', flame)):
+                    tally.check(change > 3 * sky + .12, f'{where}: the {name} of {year} moves {change:.2f}, the sky {sky:.2f}')
+        page.evaluate("document.querySelector('.bank canvas').getContext('webgl').getExtension('WEBGL_lose_context').loseContext()")
+        page.wait_for_timeout(200)
+        tally.check(page.locator('.bank canvas').count() == 1, 'a picture that lost its graphics memory does not make way for the still one')
+        page.context.close()
+
+
+def moving(tally, page, browser=None, viewport=None):
+    """A page for a visitor who did not ask for less movement."""
+    page = (browser or page.context.browser).new_context(viewport=viewport or {'width': 1440, 'height': 900}, color_scheme='light').new_page()
+    tally.listen(page)
+    return page
+
+
+def less_movement(tally, page, base):
+    """This page belongs to a visitor who did ask for it. The next one saves data, and the last gets no map."""
+    page.goto(base + '/blog/')
+    style = page.evaluate("(({ animationName, maskImage }) => [animationName, maskImage])(getComputedStyle(document.querySelector('h1')))")
+    tally.check(style == ['none', 'none'], f'who wants less movement gets a printed title: {style}')
+
+    def still(page, why, maps):
+        asked = []
+        page.on('request', lambda request: '-map.webp' in request.url and asked.append(request.url))
+        page.goto('about:blank')
+        page.goto(base + PLAIN, wait_until='networkidle')
+        tally.check(len(asked) == maps and page.locator('.bank canvas').count() == 0 and page.locator('.bank img').first.is_visible(),
+                    f'{why}: {len(asked)} maps, {page.locator(".bank canvas").count()} moving pictures')
+
+    still(page, 'less movement', 0)
+    saving = moving(tally, page)
+    saving.add_init_script("Object.defineProperty(navigator, 'connection', { value: { saveData: true } })")
+    still(saving, 'saving data', 0)
+    saving.context.close()
+    without = moving(Tally(), page)
+    without.route('**/*-map.webp', lambda route: route.abort())
+    still(without, 'no map', 2)
+    without.context.close()
+
+
 def main():
     args, tally = arguments(__doc__), Tally()
     with site(args.base) as base, sync_playwright() as playwright:
@@ -310,7 +506,8 @@ def main():
         for check in (sources, share_pictures, sitemap_complete, scene_words, credits, fetched_ahead):
             check(tally, context, base)
         links_work(tally, context, base, pages(tally, page, base))
-        for check in (fonts_load, fonts_cover_the_site, chinese_without_weibei, theme_is_kept, phone_menu, contrast, entrance, entrance_without_script):
+        for check in (fonts_load, fonts_cover_the_site, chinese_without_weibei, theme_is_kept, phone_menu, contrast, entrance, entrance_without_script,
+                      titles_are_printed, titles_are_waited_for, titles_need_no_picture, titles_travel, pictures_live, less_movement):
             check(tally, page, base)
         browser.close()
     tally.finish(f'site, {args.engine}')

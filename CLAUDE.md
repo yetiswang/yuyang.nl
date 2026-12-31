@@ -6,7 +6,8 @@ counted without cookies.
 Read `DESIGN.md` before any change and update it in the same commit.
 
 ## Commands
-The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwright's Chromium and WebKit.
+The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwright's Chromium and WebKit, and
+`check-site.py chromium` also the installed Google Chrome.
 - Look at it: `python3 -m http.server 8000`, then http://localhost:8000/#plain, `/time-travel/` or `/time-travel/utrecht.html`.
   In Safari the music stays silent on this server, because it does not answer range requests.
 - Plain pages: `uv run scripts/check-site.py chromium` (and `webkit`)
@@ -18,6 +19,7 @@ The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwrigh
 - When a check says a font lacks a character: `uv run scripts/make-fonts.py`. This one and `check-carved.py` need the full fonts in
   `scripts/.fonts`, which git ignores; each script says where to get them.
 - After a change in how the stars are made: `uv run scripts/make-sky.py <two maps from NASA>`; the script says where to get them.
+- The grain in the ink of the titles: `uv run scripts/make-ink.py`, then `stamp-css.py`
 - After a new post or a changed title: `uv run scripts/make-og.py chromium`
 - After a visible change in a scene: `uv run scripts/make-entrance.py chromium 1298` (or `1473`), then `make-og.py`
 
@@ -34,8 +36,9 @@ Pushing `main` publishes the site within a few minutes. Push only when the owner
   fails, the way out, the paper between the plain site and the scenes, the music, the flame, the stars (with `stars.bin` and
   `milky-way.webp`), the clouds over Utrecht, the reeds and grass at Jingde, the birds, the trees at Utrecht (with `u-*.bin`), what the water
   mirrors.
+- `moves.js`: titles that travel between a list and their page, on every plain page. `living.js`: the moving pictures on both home pages (`DESIGN.md`, section 5).
 - `visits.js`: counts visits through GoatCounter (code `yuyang-nl`), on every page and in both scenes; what it sends stands at its top.
-  Both home pages say that visits are counted. A new page needs its script tag.
+  Both home pages say that visits are counted. A new page needs the script tags of `moves.js` and `visits.js`.
 - `assets/fonts/`, `assets/og/`, `assets/time/`: made by the scripts above, never edited by hand.
 
 ## Rules

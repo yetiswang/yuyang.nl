@@ -68,14 +68,23 @@ The fonts are on the site itself, in `assets/fonts`, with their licences. Alegre
 ### Nav, theme toggle, hamburger
 Shared markup + the inline theme/menu script. Copy verbatim from an existing post; the ZH copy differs only in link labels/hrefs. Keep the toggle script identical across all posts (it is the canonical one in `shared.css`-styled pages).
 
+### Movement
+Three things move on the plain pages, all taken from the two printing scenes. A visitor who asks for less movement sees them stand still.
+- **Printed titles:** the large title comes up in ink through a grain in 0.8 seconds, once per page (`shared.css`, `scripts/make-ink.py`).
+- **Travelling titles:** a title clicked in a list becomes the heading of its page, and goes back again (`moves.js`). It is not printed a second time, and it stays where it is when it stands outside the window. A browser without transitions between pages opens the page as always.
+- **Living pictures:** on the home pages the water ripples, the flames sway, and what they light flickers with them (`living.js`).
+
+Text never fades or slides in while scrolling, and links keep their plain line. A brushed line under links was tried on 31 December 2026 and taken out: it ran through the letters.
+
 ### Post header
 ```
 <header class="post-header">
   <div class="date">27 June 2026 · 6 min read</div>   <!-- ZH: 2026 年 6 月 27 日 · N min read -->
-  <h1>Title</h1>
+  <h1 id="title">Title</h1>
   <span class="category">Category</span>               
 </header>
 ```
+The `id` belongs to `<link rel="expect" href="#title" blocking="render">` in the head: Chrome then shows the page only once its title is there, so that the title can travel to it.
 
 ### Category and tags (`.tag` / `.category`)
 Plain muted italic text (upright in Chinese), no pill.
@@ -153,7 +162,7 @@ uv run scripts/check-carved.py chromium    # after a change of the carved or pri
 ```
 
 - After every change of `shared.css`, run `python3 scripts/stamp-css.py`. It puts the file's fingerprint behind the link on every page, so nobody gets new pages with old styles.
-- The pictures at the entrance are photographs of the scenes: after a change in one, run `uv run scripts/make-entrance.py chromium 1298` (or `1473`), then `make-og.py`, which uses them.
+- The pictures at the entrance are photographs of the scenes: after a change in one, run `uv run scripts/make-entrance.py chromium 1298` (or `1473`), then `make-og.py`, which uses them. It also makes `<year>-map.webp`, which tells `living.js` where the water is and where the light of the flame falls.
 - The page fade (`@view-transition`) is dropped on the way to a scene, by the `pageswap` line in every head: Chrome 149 stops drawing a scene that it fades into. Instead a sheet of paper in the colour of the plain site lifts off the scene, and settles over it on the way back (`time-travel/paper.js`).
 - A scene that cannot run says so on its loading screen and links to the plain site (`time-travel/way-out.js`): no 3D graphics, a file that failed or stalled, or graphics memory taken away by a phone.
 - **Music:** "Watch the river" and "Watch the canal" bring one piece each (`time-travel/music.js`): fetched on the click, once through, under the sound button, gone when the visitor turns back. The water goes down a little under it. Both recordings are CC BY, so the player is named while it sounds and on the plain home pages.
