@@ -1,7 +1,8 @@
 # yuyang.nl
 
 Personal site at https://yuyang.nl: two 3D scenes (Jingde 1298, Utrecht 1473) and plain pages in English and
-Traditional Chinese. Hand-written static HTML, one stylesheet, three.js in the repository, no build step, no tracking.
+Traditional Chinese. Hand-written static HTML, one stylesheet, three.js in the repository, no build step. Visits are
+counted without cookies.
 Read `DESIGN.md` before any change and update it in the same commit.
 
 ## Commands
@@ -9,6 +10,7 @@ The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwrigh
 - Look at it: `python3 -m http.server 8000`, then http://localhost:8000/#plain, `/time-travel/` or `/time-travel/utrecht.html`.
   In Safari the music stays silent on this server, because it does not answer range requests.
 - Plain pages: `uv run scripts/check-site.py chromium` (and `webkit`)
+- Counting of visits: `uv run scripts/check-visits.py chromium` (and `webkit`); it counts nothing itself
 - Scenes: `uv run scripts/check-scenes.py chromium 1298` (and `webkit`). Parts: `1298`, `1473`, each also with `-fails -use -flame -sound -sky -water
   -view -hours -leaving -back`, and `1473-trees`, `cross`, `front`, `plain`, `paper`
 - Carved and printed characters in Jingde: `uv run scripts/check-carved.py chromium`
@@ -32,6 +34,8 @@ Pushing `main` publishes the site within a few minutes. Push only when the owner
   fails, the way out, the paper between the plain site and the scenes, the music, the flame, the stars (with `stars.bin` and
   `milky-way.webp`), the clouds over Utrecht, the reeds and grass at Jingde, the birds, the trees at Utrecht (with `u-*.bin`), what the water
   mirrors.
+- `visits.js`: counts visits through GoatCounter (code `yuyang-nl`), on every page and in both scenes; what it sends stands at its top.
+  Both home pages say that visits are counted. A new page needs its script tag.
 - `assets/fonts/`, `assets/og/`, `assets/time/`: made by the scripts above, never edited by hand.
 
 ## Rules

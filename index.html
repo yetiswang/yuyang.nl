@@ -26,7 +26,10 @@
                 if (!document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true })) return;
             } catch (e) { return; }
             document.documentElement.classList.add('away');
-            try { sessionStorage.setItem('straight', '1'); } catch (e) {}  // time-travel/paper.js reads it
+            try {
+                sessionStorage.setItem('straight', '1');  // time-travel/paper.js reads it
+                sessionStorage.setItem('came', document.referrer + ' ' + location.search);  // visits.js reads it
+            } catch (e) {}
             location.replace('/time-travel/');
             // The river does not answer: open this page again. A part in the address keeps it here, this once.
             setTimeout(function() {
@@ -52,6 +55,7 @@
     <link rel="preload" href="/assets/fonts/unifraktur.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/alegreya.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/shared.css?v=86051bc1">
+    <script src="/visits.js" defer></script>
     <script>
         (function() {
             try {
@@ -176,6 +180,8 @@
             <h2>Colophon</h2>
             <div class="colophon">
                 Built with <a href="https://pages.github.com/" target="_blank">GitHub Pages</a> and written in plain HTML. Set in <a href="https://fonts.google.com/specimen/UnifrakturMaguntia">UnifrakturMaguntia</a> and <a href="https://fonts.google.com/specimen/Alegreya">Alegreya</a>, with Weibei or <a href="https://fonts.google.com/specimen/LXGW+WenKai+TC">LXGW WenKai</a> for Chinese. The two scenes use <a href="https://threejs.org/">three.js</a>. The carved characters in Jingde are drawn from <a href="https://fonts.google.com/specimen/Yuji+Mai">Yuji Mai</a>. The river in Jingde is a <a href="https://unsplash.com/photos/body-of-water-near-mountain-during-daytime-uEgMBRhJ0eQ">photograph by Mikey</a>. The canal in Utrecht is a 3D model after <a href="https://commons.wikimedia.org/wiki/File:HUA-35741-Gezicht_op_de_westzijde_van_de_Oudegracht_te_Utrecht_met_de_Bakkerbrug_Links_van_het_kleine_huis_met_de_trapgevel_loopt_de_Bakkerstraat_rechts_ervan_d.jpg">a drawing of about 1615</a> in Het Utrechts Archief and a <a href="https://commons.wikimedia.org/wiki/File:Utrecht,_de_Domtoren_(RM36075)_vanaf_de_Oudegracht_230_ongeveer_foto5_2015-11-01_08.56.jpg">photograph by Michielverbeek</a>, with brick from <a href="https://commons.wikimedia.org/wiki/File:Oudaen,_Utrecht.JPG">one by Pepijntje</a>; its pictures are shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The stars stand as they did in 1298 and 1473; they come from <a href="https://science.nasa.gov/svs/deep-star-maps-2020/">Deep Star Maps 2020</a> by NASA/Goddard Scientific Visualization Studio, with star data from Hipparcos and Gaia (ESA). The clouds over Utrecht are adapted from <a href="https://github.com/maxliebscher/AllWeatherJS">AllWeatherJS</a>. The music over the river is <a href="https://commons.wikimedia.org/wiki/File:Pei_Lan.ogg">Pei Lan, played by Charlie Huang</a> (<a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a>), and over the canal <a href="https://commons.wikimedia.org/wiki/File:6_quant_ce_vendra.ogg">Quant ce vendra, performed by Asteria</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), both lightly edited. <a href="https://github.com/yetiswang/yuyang.nl" target="_blank">Source on GitHub</a>.
+                <br>
+                Visits and clicks on links to other sites are counted without cookies, through <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>.
                 <br>
                 Maintained with the help of <a href="https://claude.com/product/claude-code" target="_blank">Claude Code</a> and occasionally <a href="https://github.com/openai/codex" target="_blank">Codex CLI</a>.
             </div>

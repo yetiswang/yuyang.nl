@@ -147,6 +147,7 @@ Each needs [uv](https://docs.astral.sh/uv/) and takes about a minute. `--base ht
 
 ```bash
 uv run scripts/check-site.py chromium      # and webkit
+uv run scripts/check-visits.py chromium    # and webkit
 uv run scripts/check-scenes.py chromium 1298   # and 1473, 1473-trees, cross, front, plain, paper, and per scene -fails, -use, -flame, -sound, -sky, -water, -view, -hours, -leaving, -back; and webkit
 uv run scripts/check-carved.py chromium    # after a change of the carved or printed characters
 ```
@@ -167,5 +168,6 @@ uv run scripts/check-carved.py chromium    # after a change of the carved or pri
 - **Mirror images:** what moves above the river must also be seen in it: the egrets, the raft on both rivers, and at Utrecht the limes, the elder and the vine; the willow's image would fall on our own wharf. It is drawn upside down in a picture of its own (`time-travel/mirror.js`), and the water follows seven rays, three for the trees, from each point through its ripples to what they meet there. So the image breaks up as the river does, and takes its colour from the water. A copy with a wobble of its own looked mechanical. A page may read 16 pictures at once in one shader, and the canal uses all of them; that is why the bench's shadows for all hours are one picture (`u-ground.webp`), and why the raft and the trees share one, on two storeys. The still town needs no such picture: `water()` in `utrecht.html` knows the planes of its walls, and has to be told when one moves.
 - **The raft under way** is twelve times the cup on the bench, 2.4 metres long, and floats 16 metres out in the water of the river itself, seen from standing height (`RAFT` in `time-travel/cross.js`). Size, distance and water level belong together: before, a raft of half a metre hung above the river at Jingde, and it showed. It swells to that size over the bank, comes down on the water and sails off.
 - **Drink:** in Jingde tea, with Lu Yu. In Utrecht beer, in a cup from Siegburg like one dug up on the Domplein. The rule of 1454 in its caption was read on the scanned page; the red wine in the double cup is a guess, and its caption says so.
+- **Counting visits:** `visits.js` tells GoatCounter which page was opened and which link to another site was clicked, without cookies, and both home pages say so. The home page sends a new visitor on to the river, so it leaves a note of where they came from, and the river counts them, once. Local servers, browsers steered by a program and whoever chose `?count=off` are left out.
 - Once a scene is open, `time-travel/care.js` keeps the visitor informed: an hour or a crossing whose pictures do not come is undone and said on a slip of paper, and the sound rests in a hidden tab.
 - The scenes wait for pictures with `unpacked()`, never with `decode()` alone: Chrome 149 and older refuse many large pictures at once.
