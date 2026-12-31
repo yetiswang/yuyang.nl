@@ -170,8 +170,18 @@ def scene_words(tally, context, base):
         tally.check(words in texts[name], f'{name} no longer says "{words}"')
 
 
+def credits(tally, context, base):
+    """Both home pages name the makers whose terms ask for it."""
+    makers = ('unsplash.com/photos', 'Domtoren', 'Oudaen', 'creativecommons.org/licenses/by-sa/4.0', 'Pei_Lan.ogg', 'quant_ce_vendra.ogg', 'deep-star-maps-2020',
+              'Hipparcos', 'AllWeatherJS')
+    for home in ('/', '/zh/'):
+        page = context.request.get(base + home).text()
+        missing = [maker for maker in makers if maker not in page]
+        tally.check(not missing, f'{home} does not name {missing}')
+
+
 def fetched_ahead(tally, context, base):
-    """The files a scene names in `import {...} from` are on the list that the crossing fetches ahead."""
+    """The list that the crossing fetches ahead has every file a scene names in `import {...} from`, and none that is gone."""
     banks = json.loads((ROOT / 'time-travel/banks.json').read_text(encoding='utf-8'))
     for year, files in {'1298': ('index.html', 'wheel.js'), '1473': ('utrecht.html', 'ubench.js', 'ucellar.js')}.items():
         source = ''.join((ROOT / 'time-travel' / file).read_text(encoding='utf-8') for file in files)
@@ -179,6 +189,8 @@ def fetched_ahead(tally, context, base):
         for kind, lists in banks[year].items():
             missing = needed - set(lists['all'])
             tally.check(needed and not missing, f'banks.json, {year} {kind}: missing {sorted(missing)}')
+            gone = [file for files in lists.values() for file in files if not (ROOT / 'time-travel' / file).exists()]
+            tally.check(not gone, f'banks.json, {year} {kind}: no such file {gone}')
 
 
 def links_work(tally, context, base, links):
@@ -294,7 +306,7 @@ def main():
         page = context.new_page()
         tally.listen(page)
         page.goto(base + PLAIN)  # remembered from here on: `/` stays the plain home page
-        for check in (sources, share_pictures, sitemap_complete, scene_words, fetched_ahead):
+        for check in (sources, share_pictures, sitemap_complete, scene_words, credits, fetched_ahead):
             check(tally, context, base)
         links_work(tally, context, base, pages(tally, page, base))
         for check in (fonts_load, fonts_cover_the_site, chinese_without_weibei, theme_is_kept, phone_menu, contrast, entrance, entrance_without_script):

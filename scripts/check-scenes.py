@@ -12,6 +12,7 @@
     uv run scripts/check-scenes.py webkit 1473-sound    what the first click on a page makes heard
     uv run scripts/check-scenes.py webkit 1473-water    the music that comes with watching the river or the canal
     uv run scripts/check-scenes.py webkit 1473-view     what is on the screen then, and the way back
+    uv run scripts/check-scenes.py webkit 1473-sky      the stars of that year, and looking up at them
     uv run scripts/check-scenes.py webkit 1473-hours    changing the hour, also when its pictures do not come
     uv run scripts/check-scenes.py webkit 1473-leaving  the start of a crossing goes wrong
     uv run scripts/check-scenes.py webkit 1473-back     turning back, and the browser's own Back and Forward
@@ -22,10 +23,13 @@
 
 The scenes show their state in `window.__q`; `?skip` leaves out the opening, `?t=12` sets the hour.
 """
+import math
 import re
 import time
+from datetime import datetime
 from io import BytesIO
 from statistics import median
+from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageChops, ImageStat
 from playwright.sync_api import TimeoutError, sync_playwright
@@ -337,9 +341,9 @@ DARK = {'1298': '() => window.__q.U.uNt.value', '1473': '() => window.__q.U.uN.v
 AUDIO = {'1298': '() => (window.__q.ac() || [])[0]', '1473': '() => window.__q.BE.sound()[0]'}
 
 
-def noon(browser, base, year, **options):
+def noon(browser, base, year, hour=12, **options):
     page = quiet_page(browser, **options)
-    page.goto(base + BANKS[year] + '?skip&dpr=1&t=12')
+    page.goto(base + BANKS[year] + f'?skip&dpr=1&t={hour}')
     settle(page)
     return page
 
@@ -852,6 +856,11 @@ def brightness(pixel):
 WATER_AT = {'1298': (250, 232, 450, 70), '1473': (450, 290, 340, 95)}  # open water in a window of 960 by 574: left, top, width, height
 
 
+# the clock of water and wind stands still, and the check sets it
+CLOCK_BY_HAND = "() => { window.clock = 0; Object.defineProperty(window.__q.U.uT, 'value', {get: () => clock, set() {}}) }"
+CLOCK_AT = 'at => { clock = at; return new Promise(go => requestAnimationFrame(() => requestAnimationFrame(go))) }'
+
+
 def water_runs(tally, browser, base, year):
     """Ripples run: half a second later the mirror image is another one. In Jingde the river takes them to the right,
     slower along the bank. The clock of the water stands still here, and the check sets it. The canal is looked at by day:
@@ -861,11 +870,11 @@ def water_runs(tally, browser, base, year):
     settle(page)
     page.wait_for_timeout(1500)
     page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
-    page.evaluate("() => { window.clock = 0; Object.defineProperty(window.__q.U.uT, 'value', {get: () => clock, set() {}}) }")
+    page.evaluate(CLOCK_BY_HAND)
     left, top, width, height = WATER_AT[year]
 
     def water(at):
-        page.evaluate('at => { clock = at; return new Promise(go => requestAnimationFrame(() => requestAnimationFrame(go))) }', at)
+        page.evaluate(CLOCK_AT, at)
         return Image.open(BytesIO(page.screenshot(clip={'x': left, 'y': top, 'width': width, 'height': height}))).convert('L')
 
     changed = lambda one, other: ImageStat.Stat(ImageChops.difference(one, other)).mean[0]
@@ -1103,6 +1112,379 @@ def lamp_follows_the_hour(tally, browser, base, year):
     tally.check(now == (False, 'Light'), f'{year}: blown out at dusk it burns: {now[0]}, and a click would: {now[1]}')
 
 
+STARS = {  # right ascension and declination in degrees, as the catalogues give them for the year 2000
+    'Sirius': (101.287, -16.716), 'Rigel': (78.634, -8.202), 'Mirzam': (95.675, -17.956), 'Saiph': (86.939, -9.670),
+    'Alnitak': (85.190, -1.943), 'Alnilam': (84.053, -1.202), 'Mintaka': (83.002, -.299),  # the belt of Orion
+    'Adhara': (104.656, -28.972), 'Wezen': (107.098, -26.393), 'Aludra': (111.024, -29.303),
+    'Antares': (247.352, -26.432), 'Shaula': (263.402, -37.104), 'Lesath': (262.691, -37.296), 'Nunki': (283.816, -26.297), 'Kaus Australis': (276.043, -34.385),
+    'Girtab': (265.622, -39.030), 'Xamidimura': (252.967, -38.047),
+    'Dubhe': (165.932, 61.751), 'Merak': (165.460, 56.382), 'Phecda': (178.458, 53.695), 'Megrez': (183.857, 57.033),
+    'Alioth': (193.507, 55.960), 'Mizar': (200.981, 54.925), 'Alkaid': (206.885, 49.313),
+    'Pole star': (37.955, 89.264), 'Kochab': (222.676, 74.156), 'Caph': (2.295, 59.150), 'Schedar': (10.127, 56.537), 'Navi': (14.177, 60.717),
+    'North of the Milky Way': (192.859, 27.128), 'South of the Milky Way': (12.859, -27.128),  # no stars: its two poles
+}
+DIPPER = ('Dubhe', 'Merak', 'Phecda', 'Megrez', 'Alioth', 'Mizar', 'Alkaid')
+SEAT = {'1298': (30.3, 180), '1473': (52.09, 15)}  # latitude, and the way the visitor faces: degrees from north by east
+AMSTERDAM = ZoneInfo('Europe/Amsterdam')
+
+
+def star_place(name, year, when, latitude, facing):
+    """Where a star stood: right, ahead and up from the seat. Worked out here along the ecliptic, not as sky.js does it."""
+    rad, (ra, dec) = math.radians, STARS[name]
+    sphere = lambda a, b: (math.cos(b) * math.cos(a), math.cos(b) * math.sin(a), math.sin(b))
+    tip = lambda v, t: (v[0], v[1] * math.cos(t) + v[2] * math.sin(t), v[2] * math.cos(t) - v[1] * math.sin(t))
+    x, y, z = tip(sphere(rad(ra), rad(dec)), rad(23.4393))
+    along = math.atan2(y, x) + rad((year - 2000) * 50.29 / 3600)
+    x, y, z = tip(sphere(along, math.asin(z)), -rad(23.4393))
+    noon_sun = 280.46 + .9856474 * (when - datetime(2000, 1, 1, 12)).total_seconds() / 86400
+    turn = rad(noon_sun + 180 + 15 * (when.hour + when.minute / 60)) - math.atan2(y, x)  # how far it is past the south
+    height, flat = z, math.hypot(x, y)
+    north = height * math.cos(rad(latitude)) - flat * math.cos(turn) * math.sin(rad(latitude))
+    east, up = -flat * math.sin(turn), height * math.sin(rad(latitude)) + flat * math.cos(turn) * math.cos(rad(latitude))
+    return [east * math.cos(rad(facing)) - north * math.sin(rad(facing)), east * math.sin(rad(facing)) + north * math.cos(rad(facing)), up]
+
+
+def cloud_strip(page):
+    """The sky over the roofs at noon, without the buttons, and when it was seen."""
+    when = page.evaluate('() => performance.now()')
+    return Image.open(BytesIO(page.screenshot())).convert('L').crop((330, 20, 830, 140)), when
+
+
+def clouds_drift(tally, browser, base, year):
+    """The clouds over Utrecht sail to the right, the way the smoke leans, slowly and without a jump. For who asked for less movement they rest."""
+    if year != '1473':
+        return
+    for motion in ('no-preference', 'reduce'):
+        page = noon(browser, base, year, reduced_motion=motion, viewport={'width': 1100, 'height': 700})
+        page.evaluate('() => window.__q.look(0, .2, true)')
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.wait_for_timeout(3000)
+        strips = [cloud_strip(page)]
+        for _ in range(4):
+            page.wait_for_timeout(1500)
+            strips.append(cloud_strip(page))
+        speeds, likeness = [], []
+        for (before, then), (after, now) in zip(strips, strips[1:]):
+            fault = {shift: ImageStat.Stat(ImageChops.difference(before.crop((60 - shift, 0, 440 - shift, 120)), after.crop((60, 0, 440, 120)))).mean[0]
+                     for shift in range(-30, 31)}
+            shift = min(fault, key=fault.get)
+            speeds.append(shift / (now - then) * 1000)
+            likeness.append(fault[shift])
+        tally.check(ImageStat.Stat(strips[0][0]).stddev[0] > 4, f'{year}: no clouds over Utrecht at noon')
+        said = f"{[round(v, 1) for v in speeds]} points a second, {max(likeness):.1f} from the picture before"
+        if motion == 'reduce':
+            tally.check(max(map(abs, speeds)) == 0, f'{year}: the clouds do not rest for who asked for less movement: {said}')
+        else:
+            tally.check(min(speeds) > 1 and max(speeds) < 12 and max(likeness) < 6, f'{year}: the clouds do not drift to the right: {said}')
+        page.context.close()
+
+
+def reeds_live(tally, browser, base, year):
+    """The reeds and the grass at Jingde are green by day and sway in the wind. For who asked for less movement they rest."""
+    if year != '1298':
+        return
+    for (width, height), motion in (((1100, 700), 'no-preference'), ((1100, 700), 'reduce'), ((844, 390), 'no-preference'), ((390, 844), 'no-preference')):  # the last two are phones
+        page = noon(browser, base, year, reduced_motion=motion, viewport={'width': width, 'height': height})
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.wait_for_timeout(1500)
+        shots = []
+        if motion != 'reduce':
+            page.evaluate(CLOCK_BY_HAND)
+        for second in (40, 42, 44, 46):
+            if motion == 'reduce':
+                page.wait_for_timeout(700)
+            else:  # the wind goes on for two seconds at once, so the slow breathing of the camera adds next to nothing
+                page.evaluate(CLOCK_AT, second)
+            shots.append(Image.open(BytesIO(page.screenshot())).convert('RGB'))
+        reeds, grass = (0, height * 40 // 700, width // 5, height * 160 // 700), (380, 455, 640, 535)
+        # from the seat a flat phone sees no grass, and an upright one sees no reeds
+        spots = {(844, 390): {'reeds': reeds}, (390, 844): {'grass': (60, 535, 160, 575)}}.get((width, height), {'reeds': reeds, 'grass': grass})
+        for name, spot in spots.items():
+            crops = [shot.crop(spot) for shot in shots]
+            points = list(crops[0].getdata())
+            green = sum(g > b + 12 for _, g, b in points) / len(points)
+            crops = [crop.reduce(4) for crop in crops]  # the film grain of the picture moves too, and is gone at a quarter of the size
+            moved = max(sum(ImageStat.Stat(ImageChops.difference(one, other)).mean) / 3 for one, other in zip(crops, crops[1:]))
+            tally.check(green > (.05 if name == 'reeds' else .5), f'{year}, {width} wide: the {name}: not green by day, {green:.1%} of the picture')
+            if motion == 'reduce':
+                tally.check(moved < .2, f'{year}: the {name}: no rest for who asked for less movement: {moved:.2f}')
+            else:
+                # measured in both engines: 5.8 and 2.5 with wind, 0.4 and 0.8 at most without
+                tally.check(moved > (2.5 if name == 'reeds' else 1.4), f'{year}, {width} wide: the {name}: no sway: {moved:.2f}')
+        page.context.close()
+
+
+def bank_as_fine_as_reeds(tally, browser, base, year):
+    """The bank at Jingde is a picture, the plants on it are shapes. It holds about a point for each point of a sharp screen, so it looks as fine as they do."""
+    if year != '1298':
+        return
+    for width, height, sharp in ((1600, 1000, 2), (390, 844, 3)):  # a large window, a phone
+        page = quiet_page(browser, viewport={'width': width, 'height': height}, device_scale_factor=sharp)
+        page.goto(base + BANKS[year] + '?skip&t=12')  # as sharp as a visitor sees it
+        settle(page)
+        # the picture as the scene holds it, which may be smaller than the file. It goes 160 degrees round the seat
+        degree = page.evaluate('() => window.__q.pictures.bks.image.width') / 160
+        screen = page.evaluate('() => document.querySelector("canvas").height / window.__q.cam.fov')
+        tally.check(degree > .85 * screen, f'{year}, {width} wide: the bank has {degree:.0f} points a degree, the screen {screen:.0f}')
+        page.context.close()
+
+
+def boat_in_the_canal(tally, browser, base, year):
+    """The boat moored across the canal is mirrored under its own hull: grey there, where the brick wall would be red."""
+    if year != '1473':
+        return
+    page = noon(browser, base, year, viewport={'width': 1100, 'height': 700})
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    view = Image.open(BytesIO(page.screenshot())).convert('RGB')
+    red = {name: (lambda mean: mean[0] - mean[1])(ImageStat.Stat(view.crop(spot)).mean) for name, spot in
+           {'wall': (960, 240, 1040, 255), 'hull': (860, 350, 960, 362), 'water': (955, 384, 995, 396)}.items()}
+    tally.check(red['hull'] < .3 * red['wall'], f'{year}: no boat across the canal: {red}')
+    tally.check(red['water'] < .3 * red['wall'], f'{year}: the boat is not mirrored in the water: {red}')
+    page.context.close()
+
+
+# sets the birds' clock back to the start: a pair of egrets crosses the view then, and later there are gaps
+BIRDS_AGAIN = """() => { const {birds} = window.__q; if (!birds) return
+  const {frame} = birds; let start; birds.frame = (t, seen) => frame.call(birds, t - (start ??= t), seen) }"""
+
+
+def birds_seen(page, spot, bright):
+    """The share of a piece of the view that a bird covers in one of twelve pictures: lighter than what is behind it, or dark before the sky.
+    Seen in red light: there a falling leaf is hardly darker than the sky."""
+    shots = []
+    for _ in range(12):
+        shots.append(Image.open(BytesIO(page.screenshot())).convert('RGB').getchannel('R').crop(spot))
+        page.wait_for_timeout(500)
+    points = [sorted(seen) for seen in zip(*(shot.getdata() for shot in shots))]
+    return sum(seen[-1] - seen[6] > 22 if bright else seen[6] - seen[0] > 70 for seen in points) / len(points)
+
+
+def birds_fly(tally, browser, base, year):
+    """White egrets pass over the river at Jingde, jackdaws wheel over the canal at Utrecht: by day, not by night, and not for who asked for less movement."""
+    bright = year == '1298'
+    for (width, height), motion in (((1100, 700), 'no-preference'), ((1100, 700), 'reduce'), ((844, 390), 'no-preference')):  # the last is a phone
+        page = noon(browser, base, year, reduced_motion=motion, viewport={'width': width, 'height': height})
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.evaluate(BIRDS_AGAIN)
+        page.wait_for_timeout(700)  # the words fade out
+        left, top, right, bottom = (.26, 0, .74, .24) if bright else (.435, 0, .495, .13)  # the mountains, and the sky beside the tower
+        share = birds_seen(page, [int(part * whole) for part, whole in zip((left, top, right, bottom), (width, height) * 2)], bright)
+        if motion == 'reduce':
+            tally.check(share == 0, f'{year}: birds fly for who asked for less movement: {share:.3%} of the sky')
+        else:
+            tally.check(share > .0005, f'{year}, {width} wide: no birds in six seconds: {share:.3%} of the sky')
+        page.context.close()
+    page = noon(browser, base, year, 22, reduced_motion='no-preference')
+    tally.check(page.evaluate('() => window.__q.birds?.flying') is False, f'{year}: birds fly by night')
+    page.context.close()
+
+
+def far_egrets(tally, browser, base, year):
+    """Now and then a line of seven egrets passes before the mountains at Jingde, 85 metres away or more."""
+    if year != '1298':
+        return
+    page = noon(browser, base, year, reduced_motion='no-preference', viewport={'width': 1100, 'height': 700})
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate('() => { const {birds} = window.__q, {frame} = birds; birds.frame = (t, seen) => frame.call(birds, window.moment, seen) }')
+    shots = {}
+    for name, moment in (('empty', 551), ('line', 544)):  # seconds at which no egret flies, and at which only the line does
+        page.evaluate('moment => { window.moment = moment }', moment)
+        page.wait_for_timeout(700)
+        shots[name] = Image.open(BytesIO(page.screenshot())).convert('L').crop((290, 0, 810, 170))
+    seen = sum(change > 6 for change in ImageChops.difference(*shots.values()).getdata())
+    tally.check(seen > 45, f'{year}: no line of egrets before the mountains: {seen} points')
+    page.context.close()
+
+
+# puts the cloud clock ahead; the clouds are drawn on the way, as they would be in that time
+LATER = """seconds => { const {clouds, U} = window.__q; for (let s = 0; s < seconds; s += .02) clouds.frame(.02, U.uSu.value, U.uCv.value) }"""
+
+
+def light_under_clouds(page, spots, seconds):
+    """How light each spot is while the clouds of so many seconds sail over."""
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    light = {name: [] for name in spots}
+    for _ in range(0, seconds, 2):
+        shot = Image.open(BytesIO(page.screenshot())).convert('L')
+        for name, spot in spots.items():
+            light[name].append(ImageStat.Stat(shot.crop(spot)).mean[0])
+        page.evaluate(LATER, 2)
+    return light
+
+
+def cloud_shadow(tally, browser, base, year):
+    """By day a cloud takes the light from the houses and from the bench, softly, and gives it back."""
+    if year != '1473':
+        return
+    for (width, height), spots in {(1100, 700): {'wall': (720, 160, 800, 240), 'table': (420, 650, 560, 690)},
+                                   (390, 844): {'wall': (330, 200, 380, 260), 'table': (150, 780, 230, 800)}}.items():
+        page = noon(browser, base, year, reduced_motion='no-preference', viewport={'width': width, 'height': height})
+        for (name, seen), least in zip(light_under_clouds(page, spots, 100).items(), (1.3, 1.08)):
+            dark, bright, step = seen.index(min(seen)), .9 * max(seen), max(abs(a - b) for a, b in zip(seen, seen[1:]))
+            comes, goes = max(seen[:dark], default=0) > bright, max(seen[dark:]) > bright
+            tally.check(max(seen) > least * min(seen) and comes and goes and step < .5 * max(seen),
+                        f'{year}, {width} wide: no cloud shadow comes and goes over the {name}: {[round(v) for v in seen]}')
+        page.context.close()
+
+
+def bench_without_sun(tally, browser, base, year):
+    """At dusk and by night no sun reaches the bench, so no cloud can darken it."""
+    if year != '1473':
+        return
+    for hour, seconds in ((18, 100), (22, 180)):
+        page = noon(browser, base, year, hour, reduced_motion='no-preference', viewport={'width': 1100, 'height': 700})
+        seen = light_under_clouds(page, {'table': (420, 650, 560, 690)}, seconds)['table']
+        tally.check(min(seen) > .85 * max(seen), f'{year}: at {hour} hours a cloud darkens the bench: {[round(v) for v in seen]}')
+        page.context.close()
+
+
+def night_page(browser, base, year, when, size=(1100, 700)):
+    """The scene on a night of the visitor's own calendar, without the buttons; clouds and water stand still."""
+    page = quiet_page(browser, viewport=dict(zip(('width', 'height'), size)), timezone_id='Europe/Amsterdam', reduced_motion='reduce')
+    page.clock.set_fixed_time(when.replace(tzinfo=AMSTERDAM))
+    page.goto(base + BANKS[year] + '?skip&dpr=1')
+    settle(page)
+    return page
+
+
+ON_SCREEN = """places => Object.entries(places).map(([name, place]) => {
+  const {cam} = window.__q, way = cam.position.clone().fromArray(place), ahead = way.dot(cam.getWorldDirection(way.clone())) > 0
+  const at = way.add(cam.position).project(cam)
+  return [name, (at.x * .5 + .5) * innerWidth, (.5 - at.y * .5) * innerHeight, ahead] })"""
+
+
+def missing_stars(page, places):
+    """The stars that do not shine where they should: name, how far off the brightest point there is, how much it stands out."""
+    style = page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.wait_for_timeout(1200)
+    picture = Image.open(BytesIO(page.screenshot())).convert('L')
+    style.evaluate('one => one.remove()')
+    seen = page.evaluate(ON_SCREEN, places)
+    missing = []
+    for name, x, y, ahead in seen:
+        if not (ahead and 12 < x < 1088 and 12 < y < 688):
+            missing.append(f'{name} is outside the view ({x:.0f}, {y:.0f})')
+            continue
+        left, top = round(x) - 9, round(y) - 9
+        around = picture.crop((left, top, left + 19, top + 19))
+        lights = list(around.getdata())
+        near = [k for k in range(len(lights)) if max(abs(k % 19 - 9), abs(k // 19 - 9)) <= 4]  # its neighbour may be brighter
+        best = max(near, key=lights.__getitem__)
+        off, out = math.hypot(left + best % 19 + .5 - x, top + best // 19 + .5 - y), lights[best] - median(lights)
+        if off > 2.5 or out < 35:
+            missing.append(f'{name} at {x:.0f}, {y:.0f}: brightest point {off:.1f} away, {out:.0f} above the sky')
+    return missing
+
+
+def look_up(page):
+    for _ in range(25):
+        page.keyboard.press('ArrowUp')
+    page.wait_for_timeout(1800)
+
+
+TOP = """() => { const {cam} = window.__q  // how high the middle of the upper edge looks, in degrees
+  return Math.asin(cam.getWorldDirection(cam.position.clone()).z) * 180 / Math.PI + cam.fov / 2 }"""
+
+
+def stars_of_that_year(tally, browser, base, year):
+    """The night sky is the real one: of 1298 or 1473, on the visitor's own day, at the hour of the scene."""
+    latitude, facing = SEAT[year]
+    nights = {
+        '1298': {datetime(2026, 12, 30, 22): ('Sirius', 'Rigel', 'Mirzam', 'Saiph', 'Alnitak', 'Alnilam', 'Mintaka', 'Adhara', 'Wezen', 'Aludra'),
+                 datetime(2026, 7, 20, 22): ('Antares', 'Shaula', 'Lesath', 'Nunki', 'Kaus Australis')},
+        '1473': {datetime(2026, 10, 30, 21): (*DIPPER, 'Pole star', 'Kochab'), datetime(2026, 6, 1, 23): ('Pole star', 'Caph', 'Schedar', 'Navi')},
+    }[year]
+    page = night_page(browser, base, year, next(iter(nights)))
+    if year == '1473':
+        page.evaluate('() => window.__q.look(-.16, .2, true)')
+        when = next(iter(nights))
+        gone = missing_stars(page, {name: star_place(name, 1473, when, latitude, facing) for name in DIPPER})
+        tally.check(not gone, f'{year}: the Big Dipper beside the tower: {gone}')
+    look_up(page)
+    for when, names in nights.items():
+        page.clock.set_fixed_time(when.replace(tzinfo=AMSTERDAM))
+        gone = missing_stars(page, {name: star_place(name, int(year), when, latitude, facing) for name in names})
+        tally.check(not gone, f'{year}, {when:%-d %B}: {gone}')
+
+
+def same_stars_on_the_way(tally, browser, base):
+    """Under way both banks show the sky of Jingde on the seventh evening of the seventh month of 1298, on whatever day one
+    comes, with every star at the same place on the screen."""
+    evening = datetime(1298, 8, 21, 19, 30)
+    latitude, facing = SEAT['1298']
+    on_screen = {}
+    for year, sail in {'1298': "() => document.querySelector('#stamp').click()", '1473': '() => window.__q.CX.test()'}.items():
+        page = night_page(browser, base, year, datetime(2026, 3, 1, 22))
+        held = Held(page, '**/utrecht.html')  # the raft of Jingde waits under way for the other bank
+        page.evaluate(sail)
+        tally.check(soon(page, "() => typeof window.__q.mode !== 'function' || window.__q.mode() === 'away'", timeout=20000), f'{year}: the raft does not leave')
+        page.wait_for_timeout(1000)
+        turned = facing + (math.degrees(.16) if year == '1473' else 0)  # the raft sails a little to the left in Utrecht
+        places = {name: star_place(name, 1298, evening, latitude, turned) for name in ('Girtab', 'Xamidimura')}
+        gone = missing_stars(page, places)
+        tally.check(not gone, f'under way, seen from {year}: {gone}')
+        on_screen[year] = page.evaluate(ON_SCREEN, places)
+        held.end()
+        page.context.close()
+    apart = [math.dist(here[1:3], there[1:3]) for here, there in zip(*on_screen.values())]
+    tally.check(max(apart) < 2, f'under way the stars of the two banks stand {max(apart):.1f} points apart')
+
+
+def dark_at_the_poles(tally, browser, base, year):
+    """The columns of the map of the Milky Way meet in one point at each of its poles. Any light there becomes rays in the sky."""
+    pole, strength, when = {'1298': ('South of the Milky Way', 'uOwn', datetime(2026, 11, 15, 20)),
+                            '1473': ('North of the Milky Way', 'uN', datetime(2027, 2, 15, 22))}[year]
+    page = night_page(browser, base, year, when)
+    look_up(page)
+    if year == '1473':
+        for _ in range(60):  # it stands over the houses on the right
+            page.keyboard.press('ArrowRight')
+        page.wait_for_timeout(1500)
+    _, x, y, ahead = page.evaluate(ON_SCREEN, {pole: star_place(pole, int(year), when, *SEAT[year])})[0]
+    tally.check(ahead and 60 < x < 1040 and 60 < y < 640, f'{year}: the pole of the Milky Way is not in view ({x:.0f}, {y:.0f})')
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    light = []
+    for value in (1, 40):  # as it is, then forty times too strong
+        page.evaluate("""([name, value]) => { const {U} = window.__q
+          for (const [one, fixed] of [[name, value], ['uCv', 0]]) if (U[one]) Object.defineProperty(U[one], 'value', {configurable: true, get: () => fixed, set() {}}) }""", [strength, value])
+        page.wait_for_timeout(700)
+        picture = Image.open(BytesIO(page.screenshot())).convert('L')
+        light.append(ImageStat.Stat(picture.crop((x - 45, y - 45, x + 45, y + 45))).median[0])
+    tally.check(light[1] - light[0] <= 3, f'{year}: the sky shines at the pole of the Milky Way, {light[1]} against {light[0]}')
+    page.context.close()
+
+
+def home_from_the_stars(tally, browser, base, year):
+    """Whoever looked up at the stars over the water sees the bench again after turning back."""
+    page = night_page(browser, base, year, datetime(2026, 12, 30, 22))
+    before = page.evaluate(TOP)
+    page.click('#gaze')
+    page.wait_for_timeout(1500)
+    look_up(page)
+    tally.check(page.evaluate(TOP) > before + 15, f'{year}: over the water one cannot look up to the stars')
+    page.keyboard.press('Escape')
+    tally.check(soon(page, f'was => Math.abs(({TOP})() - was) < 3', before), f'{year}: back at the bench the view reaches {page.evaluate(TOP):.0f} degrees, before it was {before:.0f}')
+    page.context.close()
+
+
+def higher_by_night(tally, browser, base, year):
+    """By night one can look up to about sixty degrees. When the day comes, the view comes down again."""
+    page = night_page(browser, base, year, datetime(2026, 12, 30, 22))
+    look_up(page)
+    top = page.evaluate(TOP)
+    tally.check(57 < top < 63, f'{year}: by night the view reaches {top:.0f} degrees')
+    page.click('#sky')
+    page.wait_for_timeout(500)
+    tally.check(soon(page, f'() => ({TOP})() < 40'), f'{year}: at first light the view still reaches {page.evaluate(TOP):.0f} degrees')
+    look_up(page)
+    top = page.evaluate(TOP)
+    tally.check(top < 40, f'{year}: at first light one can look up to {top:.0f} degrees')
+    phone = night_page(browser, base, year, datetime(2026, 12, 30, 22), (390, 844))
+    look_up(phone)
+    top = phone.evaluate(TOP)
+    tally.check(57 < top < 63, f'{year}: on a phone the view by night reaches {top:.0f} degrees')
+
+
 WORKS = (head, opens, words_and_pieces, opens_when_unpacking_is_refused, sounds_missing, strangers_error, photo_goes_on)
 FAILS = (no_graphics, old_browser, file_missing, download_stalls, arrival_fails, memory_taken)
 USE = (controls_apart, hidden_tab, every_word_prints)
@@ -1112,8 +1494,9 @@ HOURS = (hour_missing, hour_hangs, last_hour_wins, clock_alone)
 LEAVING = (departure_fails, departure_hangs, site_data_blocked)
 BACK = (turning_back, turning_back_at_the_far_side, stopped_at_the_door, page_restored, back_shortcut)
 WATER = (music_over_the_water, music_ends, music_missing)
-VIEW = (water_runs, credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
-PARTS = {'': WORKS, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'flame': FLAME, 'sound': SOUND, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
+VIEW = (water_runs, boat_in_the_canal, reeds_live, bank_as_fine_as_reeds, birds_fly, far_egrets, clouds_drift, cloud_shadow, bench_without_sun, credit_can_be_read, nothing_dead_over_the_water, back_to_the_bench)
+SKY = (stars_of_that_year, dark_at_the_poles, higher_by_night, home_from_the_stars)
+PARTS = {'': WORKS, 'sky': SKY, 'water': WATER, 'view': VIEW, 'fails': FAILS, 'use': USE, 'flame': FLAME, 'sound': SOUND, 'hours': HOURS, 'leaving': LEAVING, 'back': BACK}
 
 
 NO_3D = "HTMLCanvasElement.prototype.getContext = () => null"
@@ -1441,6 +1824,7 @@ def main():
         browser = launch(playwright, args.engine)
         if args.scene == 'cross':
             crossing(tally, browser, base)
+            same_stars_on_the_way(tally, browser, base)
         elif args.scene in SITE:
             for check in SITE[args.scene]:
                 check(tally, browser, base)

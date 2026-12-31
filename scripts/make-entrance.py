@@ -8,6 +8,7 @@
 
 Run it after a change that shows in the opening view. Writes assets/time/<year>-<hour>.webp and the small -s.webp.
 """
+from datetime import datetime
 from io import BytesIO
 
 from PIL import Image
@@ -15,6 +16,7 @@ from playwright.sync_api import sync_playwright
 
 from sitelib import BANKS, READY, ROOT, arguments, launch, site, without_weibei
 
+EVENING = datetime(2026, 12, 30, 22)  # the stars follow the date, so the pictures keep to one
 HOURS = {'dawn': 6.6, 'day': 12, 'dusk': 18, 'night': 22}
 # left, top, right, bottom of the part that is used, in a photograph of 2880 x 1720
 CUTS = {'1298': (20, 0, 2860, 1596), '1473': (0, 102, 2880, 1720)}
@@ -24,6 +26,7 @@ BARE = 'body > *:not(canvas), body *:not(canvas) { visibility: hidden !important
 
 def photograph(browser, address, hour):
     page = browser.new_page(viewport={'width': 1440, 'height': 860}, device_scale_factor=2, reduced_motion='reduce')
+    page.clock.set_fixed_time(EVENING)
     without_weibei(page, address + '?*')  # letters in the scene come from the site's own fonts
     page.goto(f'{address}?skip&t={hour}')
     page.wait_for_function(READY, timeout=60_000)
