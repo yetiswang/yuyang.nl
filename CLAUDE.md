@@ -10,7 +10,7 @@ The scripts run with [uv](https://docs.astral.sh/uv/); the checks need Playwrigh
   In Safari the music stays silent on this server, because it does not answer range requests.
 - Plain pages: `uv run scripts/check-site.py chromium` (and `webkit`)
 - Scenes: `uv run scripts/check-scenes.py chromium 1298` (and `webkit`). Parts: `1298`, `1473`, each also with `-fails -use -flame -sound -sky -water
-  -view -hours -leaving -back`, and `cross`, `front`, `plain`, `paper`
+  -view -hours -leaving -back`, and `1473-trees`, `cross`, `front`, `plain`, `paper`
 - Carved and printed characters in Jingde: `uv run scripts/check-carved.py chromium`
 - After a change of `shared.css`: `python3 scripts/stamp-css.py`
 - When a check says a font lacks a character: `uv run scripts/make-fonts.py`. This one and `check-carved.py` need the full fonts in
@@ -28,9 +28,10 @@ Pushing `main` publishes the site within a few minutes. Push only when the owner
 - `time-travel/index.html`: Jingde, with `wheel.js` (type table). `utrecht.html`: Utrecht, with `ubench.js` (bench) and `ucellar.js` (press).
 - `time-travel/cross.js`, `ucross.js`, `banks.json`: the crossing, and the files it fetches ahead. A file that a scene loads at its
   start belongs in `banks.json`, under `desk` and `phone`.
-- `time-travel/care.js`, `way-out.js`, `paper.js`, `music.js`, `flame.js`, `sky.js`, `clouds.js`, `reeds.js`, `birds.js`, `mirror.js`: messages when something
+- `time-travel/care.js`, `way-out.js`, `paper.js`, `music.js`, `flame.js`, `sky.js`, `clouds.js`, `reeds.js`, `birds.js`, `trees.js`, `mirror.js`: messages when something
   fails, the way out, the paper between the plain site and the scenes, the music, the flame, the stars (with `stars.bin` and
-  `milky-way.webp`), the clouds over Utrecht, the reeds and grass at Jingde, the birds, what the water mirrors.
+  `milky-way.webp`), the clouds over Utrecht, the reeds and grass at Jingde, the birds, the trees at Utrecht (with `u-*.bin`), what the water
+  mirrors.
 - `assets/fonts/`, `assets/og/`, `assets/time/`: made by the scripts above, never edited by hand.
 
 ## Rules

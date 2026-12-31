@@ -181,11 +181,12 @@ def credits(tally, context, base):
 
 
 def fetched_ahead(tally, context, base):
-    """The list that the crossing fetches ahead has every file a scene names in `import {...} from`, and none that is gone."""
+    """The list that the crossing fetches ahead has every script a scene imports and every `.bin` it names, and none that is gone."""
     banks = json.loads((ROOT / 'time-travel/banks.json').read_text(encoding='utf-8'))
     for year, files in {'1298': ('index.html', 'wheel.js'), '1473': ('utrecht.html', 'ubench.js', 'ucellar.js')}.items():
         source = ''.join((ROOT / 'time-travel' / file).read_text(encoding='utf-8') for file in files)
-        needed = set(re.findall(r"import\s*\{[^}]*\}\s*from\s*'\./([\w-]+\.js)'", source))
+        needed = set(re.findall(r"import\s*\{[^}]*\}\s*from\s*'\./([\w-]+\.js)'|import\('\./([\w-]+\.js)'\)|'([\w-]+\.bin)'", source))
+        needed = {file for names in needed for file in names if file}
         for kind, lists in banks[year].items():
             missing = needed - set(lists['all'])
             tally.check(needed and not missing, f'banks.json, {year} {kind}: missing {sorted(missing)}')

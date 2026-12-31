@@ -1,8 +1,8 @@
 import{unpak}from'./pak.js';
 // The raft on the Dutch bank: it stands on the bench, and carries the reader back to 1298.
 import cross,{RAFT,sail}from'./cross.js';
-import{tell,inTime,patiently}from'./care.js';import{mirrorPicture}from'./mirror.js';
-export default async function({T,S,R,cam,U,COM,Q,V3,phone,still,canvas,tex,BE,view,TOD,blend,need,state,step}){
+import{tell,inTime,patiently}from'./care.js';
+export default async function({under,T,S,R,cam,U,COM,Q,V3,phone,still,canvas,tex,BE,view,TOD,blend,need,state,step}){
 const C=cross({here:1473,still,phone,Q}),{LIB,OUT,B}=BE.kit,io=x=>x*x*(3-2*x),outc=x=>1-(1-x)**3,mix=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},qz=a=>new T.Quaternion().setFromAxisAngle(V3(0,0,1),a),WZ=-1.6;
 // ---------- the raft: the same one, taken from the Chinese bench
 const RP=phone||Q.has('small')?'gs-R_':'g-R_',[buf,tA,tO,tN]=await Promise.all([fetch('raft.pak').then(r=>{if(!r.ok)throw Error('raft');return r.arrayBuffer()}).then(unpak),tex(RP+'alb.avif',{an:8}),tex(RP+'orm.avif',{an:4}),tex(RP+'nrm.avif',{an:4})]);
@@ -15,7 +15,7 @@ void main(){if(uRf>0.?vP.z>uWl:vP.z<uWl)discard;vec3 al=pow(texture(tA,vU).rgb,v
  if(uRf>0.)c*=mix(.30,1.,smoothstep(.0,.10,uWl-vP.z)); // dark where the hull meets the water
  ${OUT}}`;
 const VR=`varying vec2 vU;varying vec3 vP;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const raft=new T.Mesh(geo,new T.ShaderMaterial({uniforms:UR,vertexShader:VR,fragmentShader:LIB+FR,side:T.DoubleSide})),twin=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{...UR,uRf:{value:1},uWl:{value:WZ}},vertexShader:VR,fragmentShader:LIB+FR,side:T.DoubleSide})),under=mirrorPicture(T,{depth:true});raft.frustumCulled=twin.frustumCulled=false;twin.matrixAutoUpdate=false;raft.renderOrder=3;S.add(raft);under.scene.add(twin);await under.warm(R,cam);U.tRaft.value=under.texture;
+const raft=new T.Mesh(geo,new T.ShaderMaterial({uniforms:UR,vertexShader:VR,fragmentShader:LIB+FR,side:T.DoubleSide})),twin=new T.Mesh(geo,new T.ShaderMaterial({uniforms:{...UR,uRf:{value:1},uWl:{value:WZ}},vertexShader:VR,fragmentShader:LIB+FR,side:T.DoubleSide}));raft.frustumCulled=twin.frustumCulled=false;twin.matrixAutoUpdate=false;raft.renderOrder=3;S.add(raft);under.scene.add(twin);await under.warm(R,cam);
 // ---------- where it stands on the bench, and where it floats: the same place on the screen as on the other bank
 const HX=phone?.155:.215,HY=.150,HA=phone?-.10:-.16,home={p:BE.W(HX,HY,.0008),q:qz(.16+HA),s:1},EY=V3(-.10,.62,WZ+RAFT.eye),Y0=-.16,P0=.045,F0=()=>phone?52:42,afloat=()=>{const p=V3(RAFT.aside,RAFT.far,0).applyQuaternion(qz(-Y0)).add(EY);p.z=WZ-RAFT.draught*RAFT.size;return{p,q:qz(RAFT.turn-Y0),s:RAFT.size}};
 const at={p:home.p.clone(),q:home.q.clone(),s:1};let x=0,bob=0,on=false,anims=[],over=null,out=0,trip=0;
@@ -28,7 +28,7 @@ const N={...TOD.night,cv:0,n:0,mk:.05,l:.85,b:[.0014,.0040,.0110]};const flip=ne
 function frame(t,dt){for(const a of[...anims]){a.t+=dt;const k=Math.min(1,a.t/a.d);a.f(a.e(k));if(k>=1){anims.splice(anims.indexOf(a),1);a.r()}}
  const b=still?0:bob,up=BE.hot===over&&over&&!on?1:0;frame.u=(frame.u||0)+(up-(frame.u||0))*Math.min(1,dt*9);raft.position.copy(at.p);raft.position.z+=Math.sin(t*.9)*.0054*at.s*b+frame.u*.010;raft.quaternion.copy(at.q).premultiply(q.setFromEuler(e.set(Math.sin(t*.7)*.05*b,Math.sin(t*.53)*.06*b,0)));raft.scale.setScalar(at.s);raft.updateMatrixWorld();UR.uR.value.setFromMatrix4(raft.matrixWorld);U.uX.value=x;UR.uNi.value=U.uW.value.w*mix(.16,1,ss(.03,.6,at.p.distanceTo(home.p)));
  const wet=on?ss(1.6,2.6,at.p.x*.866+at.p.y*.5):0;UR.uWl.value=wet>0?WZ:-9;twin.visible=wet>0; // over the canal, past the edge of the wharf
- if(twin.visible){twin.matrix.multiplyMatrices(flip,raft.matrixWorld);twin.matrixWorld.copy(twin.matrix);U.uRaft.value.set(raft.position.x,raft.position.y,RAFT.half*at.s,wet);under.draw(R,cam)}else U.uRaft.value.w=0
+ if(twin.visible){twin.matrix.multiplyMatrices(flip,raft.matrixWorld);twin.matrixWorld.copy(twin.matrix);U.uRaft.value.set(raft.position.x,raft.position.y,RAFT.half*at.s,wet)}else U.uRaft.value.w=0
  shade.material.uniforms.uA.value=Math.max(0,1-(raft.position.z-home.p.z)/.05)*(at.s<1.05?1:0)*.8}
 const mixv=v=>x>0?blend(v,N,x):v;
 function set(v){on=v;document.body.classList.toggle('cross',v);BE.hold(v)}

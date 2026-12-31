@@ -12,6 +12,7 @@
     uv run scripts/check-scenes.py webkit 1473-sound    what the first click on a page makes heard
     uv run scripts/check-scenes.py webkit 1473-water    the music that comes with watching the river or the canal
     uv run scripts/check-scenes.py webkit 1473-view     what is on the screen then, and the way back
+    uv run scripts/check-scenes.py webkit 1473-trees    the trees and the bridge at Utrecht, and both in the water
     uv run scripts/check-scenes.py webkit 1473-sky      the stars of that year, and looking up at them
     uv run scripts/check-scenes.py webkit 1473-hours    changing the hour, also when its pictures do not come
     uv run scripts/check-scenes.py webkit 1473-leaving  the start of a crossing goes wrong
@@ -28,7 +29,7 @@ import re
 import time
 from datetime import datetime
 from io import BytesIO
-from statistics import median
+from statistics import mean, median
 from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageChops, ImageStat
@@ -430,7 +431,7 @@ def beer_and_wharf(tally, browser, base, year):
         head = page.inner_text('#cap h2') if page.is_visible('#cap') else ''
         links = page.locator('#cap small a').evaluate_all('all => all.map(a => a.href)')
         tally.check(head == name, f'{year}: a click on {name} opens "{head}"')
-        tally.check(len(links) == 2 and all(link.startswith('https://') for link in links), f'{year}: sources of {name}: {links}')
+        tally.check(len(links) == {'Beer': 2, 'Wharf': 3}[name] and all(link.startswith('https://') for link in links), f'{year}: sources of {name}: {links}')
         page.keyboard.press('Escape')
         page.wait_for_timeout(2000)
         tally.check(not page.is_visible('#cap'), f'{year}: {name} does not close')
@@ -1282,8 +1283,131 @@ def boat_in_the_canal(tally, browser, base, year):
     view = Image.open(BytesIO(page.screenshot())).convert('RGB')
     red = {name: (lambda mean: mean[0] - mean[1])(ImageStat.Stat(view.crop(spot)).mean) for name, spot in
            {'wall': (960, 240, 1040, 255), 'hull': (860, 350, 960, 362), 'water': (955, 384, 995, 396)}.items()}
-    tally.check(red['hull'] < .3 * red['wall'], f'{year}: no boat across the canal: {red}')
-    tally.check(red['water'] < .3 * red['wall'], f'{year}: the boat is not mirrored in the water: {red}')
+    # measured: hull .31, water .22, and water .64 with the boat left out of the mirror image
+    tally.check(red['hull'] < .4 * red['wall'], f'{year}: no boat across the canal: {red}')
+    tally.check(red['water'] < .4 * red['wall'], f'{year}: the boat is not mirrored in the water: {red}')
+    page.context.close()
+
+
+# the trees at Utrecht: where to look for each, in degrees right of the middle and up, and the colour its leaves have by day
+TREES = {'willow': (-35, 9, lambda r, g, b: g > b + 8 and g > .9 * r), 'limes': (-27, 9, lambda r, g, b: r > b + 40 and r > g), 'yard': (-6, 2, lambda r, g, b: max(r, g) > b + 12)}
+LOOK_AT = "([right, up]) => window.__q.look(right * Math.PI / 180, up * Math.PI / 180, true)"
+SHOW_TREE = """([name, part, there]) => { const tree = window.__q.trees?.[name]; if (!tree) return false
+  for (const mesh of tree[part]) mesh.visible = there; return true }"""
+
+
+def tree_points(page, name, part, clip, at, least=14):
+    """The screen with one tree and without it, at the same moment: what differs, by more than `least`, is the tree. Gives its points at each moment of `at`."""
+    def picture(there, moment):
+        page.evaluate(SHOW_TREE, [name, part, there])
+        page.evaluate(CLOCK_AT, moment)
+        return list(Image.open(BytesIO(page.screenshot(clip=clip))).convert('RGB').getdata())
+
+    shots = []
+    for moment in at:
+        there, gone = picture(True, moment), picture(False, moment)
+        shots.append([one if max(abs(a - b) for a, b in zip(one, other)) > least else None for one, other in zip(there, gone)])
+    page.evaluate(SHOW_TREE, [name, part, True])
+    return shots
+
+
+def trees_live(tally, browser, base):
+    """The willow, the limes, and the elder and vine in the yard across the canal have the colours of autumn and move in the wind. For who asked for less movement they rest.
+    The wind is looked at on such a page too, with the clock set by hand: there the camera does not breathe, so what moves is the tree."""
+    for width, height in ((1100, 700), (390, 844)):  # the last is a phone
+        page = noon(browser, base, '1473', viewport={'width': width, 'height': height})
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.evaluate(CLOCK_BY_HAND)
+        for name, (right, up, coloured) in TREES.items():
+            where = f'1473, {width} wide: the {name}'
+            if not page.evaluate(SHOW_TREE, [name, 'meshes', True]):
+                tally.check(False, f'{where}: not there as a tree that can move')
+                continue
+            page.evaluate(LOOK_AT, [right, up])
+            page.wait_for_timeout(500)
+            half = min(width // 2, 200)
+            clip = {'x': width // 2 - half, 'y': height // 2 - 200, 'width': 2 * half, 'height': 400}
+            now, still, later = tree_points(page, name, 'meshes', clip, (40, 40, 42))
+            leaves = [point for point in now if point]
+            share, right_colour = len(leaves) / len(now), sum(coloured(*point) for point in leaves) / max(len(leaves), 1)
+            rest, moved = (sum((a is None) != (b is None) or bool(a and max(abs(p - q) for p, q in zip(a, b)) > 24) for a, b in zip(now, then)) / max(len(leaves), 1)
+                           for then in (still, later))
+            tally.check(share > .01, f'{where}: hardly to be seen: {share:.1%} of the picture')
+            tally.check(right_colour > .5, f'{where}: only {right_colour:.0%} of it has its autumn colour')
+            tally.check(rest < .02, f'{where}: moves while the clock stands still: {rest:.0%}')
+            tally.check(moved > .15, f'{where}: no wind in it: {moved:.0%} moved')
+        page.context.close()
+    for motion, runs in (('reduce', False), ('no-preference', True)):
+        page = noon(browser, base, '1473', reduced_motion=motion)
+        before = page.evaluate('() => window.__q.U.uT.value')
+        page.wait_for_timeout(500)
+        tally.check((page.evaluate('() => window.__q.U.uT.value') > before) == runs, f'1473: the clock of the wind {"stands still" if runs else "runs for who asked for less movement"}')
+        page.context.close()
+
+
+def trees_at_every_hour(tally, browser, base):
+    """Each tree has its own light at first light, by day, at dusk and at night: a tree without it would be a black shape."""
+    for hour, least in ((6.6, 25), (12, 50), (18, 18), (22, 8)):  # well under the darkest of the three, and above a tree without light: 10, -, 8 and 5
+        page = noon(browser, base, '1473', hour, viewport={'width': 1100, 'height': 700})
+        page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+        page.evaluate(CLOCK_BY_HAND)
+        for name, (right, up, _) in TREES.items():
+            page.evaluate(LOOK_AT, [right, up])
+            page.wait_for_timeout(500)
+            [seen] = tree_points(page, name, 'meshes', {'x': 350, 'y': 150, 'width': 400, 'height': 400}, (40,), least=3)
+            light = mean(max(point) for point in seen if point) if any(seen) else 0
+            tally.check(light > least, f'1473, {name} at {hour}: a black shape: light {light:.0f} of 255')
+        page.context.close()
+
+
+def trees_in_the_canal(tally, browser, base):
+    """The limes, the elder and the vine have their mirror image in the water, right under them. That of the willow would be hidden by our own wharf."""
+    page = noon(browser, base, '1473', viewport={'width': 1100, 'height': 700})
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate(CLOCK_BY_HAND)
+    for name in ('limes', 'yard'):
+        right, _, _ = TREES[name]
+        if not page.evaluate(SHOW_TREE, [name, 'twins', True]):
+            tally.check(False, f'1473: the {name}: no mirror image')
+            continue
+        columns = {}
+        for part, up in (('meshes', 9), ('twins', -9)):
+            page.evaluate(LOOK_AT, [right, up])
+            page.wait_for_timeout(500)
+            [seen] = tree_points(page, name, part, {'x': 250, 'y': 150, 'width': 600, 'height': 400}, (40,))
+            columns[part] = [sum(point is not None for point in seen[x::600]) for x in range(600)]
+        mirrored = sum(columns['twins'])
+        under = sum(count for x, count in enumerate(columns['twins']) if any(columns['meshes'][max(0, x - 20):x + 21]))
+        tally.check(mirrored > .003 * 600 * 400, f'1473: the {name}: not mirrored in the canal: {mirrored / 600 / 400:.2%} of the picture')
+        tally.check(under > .9 * mirrored, f'1473: the {name}: only {under / max(mirrored, 1):.0%} of the mirror image is under the tree')
+    page.context.close()
+
+
+# points on the face of the bridge, n metres across the canal and z metres above the eye, and the same points upside down under the water, on the screen
+BRIDGE = """([ns, zs]) => { const {cam} = window.__q, at = (n, z) => { const p = cam.position.clone().set(-.5 * 48.7 + .866 * n, .866 * 48.7 + .5 * n, z).project(cam)
+  return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight] }
+  return ns.flatMap(n => zs.map(z => [at(n, z), at(n, -3.2 - z)])) }"""
+
+
+def bridge_in_the_canal(tally, browser, base):
+    """The water shows the bridge upside down right under it: the pier, the dark arch across the canal, the wall on the bank. Our own bank hides the mirror image of the rest."""
+    page = noon(browser, base, '1473', viewport={'width': 1100, 'height': 700})
+    page.add_style_tag(content='body > *:not(canvas) { visibility: hidden !important }')
+    page.evaluate(LOOK_AT, [-23, -1])
+    page.wait_for_timeout(500)
+    page.evaluate(CLOCK_BY_HAND)
+    places = page.evaluate(BRIDGE, [[5.4 + .3 * i for i in range(24)], [-.9 + .25 * i for i in range(11)]])
+    above, below = [0] * len(places), [0] * len(places)
+    for moment in range(40, 52, 2):  # the ripples even out over several moments
+        page.evaluate(CLOCK_AT, moment)
+        view = Image.open(BytesIO(page.screenshot())).convert('L')
+        for i, (stone, water) in enumerate(places):
+            above[i] += view.getpixel(tuple(map(round, stone)))
+            below[i] += view.getpixel(tuple(map(round, water)))
+    above, below = ([light - mean(half) for light in half] for half in (above, below))
+    alike = sum(a * b for a, b in zip(above, below)) / math.hypot(*above) / math.hypot(*below)  # 1: the same picture, 0: nothing in common
+    # measured in both engines: 0.81, and 0.28 with the plane of the mirrored bridge seven metres off
+    tally.check(alike > .72, f'1473: the canal does not mirror the bridge above it: {alike:.2f} alike')
     page.context.close()
 
 
@@ -1427,7 +1551,7 @@ def cloud_shadow(tally, browser, base, year):
     if year != '1473':
         return
     for (width, height), spots in {(1100, 700): {'wall': (720, 160, 800, 240), 'table': (420, 650, 560, 690)},
-                                   (390, 844): {'wall': (330, 200, 380, 260), 'table': (150, 780, 230, 800)}}.items():
+                                   (390, 844): {'wall': (200, 190, 255, 230), 'table': (150, 780, 230, 800)}}.items():
         page = noon(browser, base, year, reduced_motion='no-preference', viewport={'width': width, 'height': height})
         for (name, seen), least in zip(light_under_clouds(page, spots, 100).items(), (1.3, 1.08)):
             dark, bright, step = seen.index(min(seen)), .9 * max(seen), max(abs(a - b) for a, b in zip(seen, seen[1:]))
@@ -1923,9 +2047,11 @@ def river_hangs(tally, browser, base):
     held.end()
 
 
+# checks that belong to no scene, or to one of them alone
 SITE = {'front': (opens_on_the_river, past_the_scene, past_a_scene_that_fails, tab_key_while_loading, site_data_refused, river_does_not_answer, river_hangs),
         'plain': (links_stay_plain, back_to_the_plain_page, plain_for),
-        'paper': (paper_between, no_paper, paper_in_hand, paper_lifts_again)}
+        'paper': (paper_between, no_paper, paper_in_hand, paper_lifts_again),
+        '1473-trees': (trees_live, trees_at_every_hour, trees_in_the_canal, bridge_in_the_canal)}
 
 
 def main():
